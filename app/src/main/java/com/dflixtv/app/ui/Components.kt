@@ -259,7 +259,24 @@ fun PosterCard(
             Text(title.title, Modifier.align(Alignment.Center).padding(8.dp), style = MaterialTheme.typography.labelLarge)
         }
         if (title.id in NewEpisodes.ids) NewEpisodesTag(Modifier.align(Alignment.BottomCenter))
+        SourceTag(title, Modifier.align(Alignment.TopStart))
     }
+}
+
+/** Corner chip on every poster naming its source: DFLIX (home Wi-Fi files) vs BDFLIX (TMDB/internet). */
+@Composable
+fun SourceTag(title: TitleSummary, modifier: Modifier = Modifier) {
+    val isBdflix = title.source == "bdflix"
+    Text(
+        title.sourceLabel,
+        color = Color.White,
+        fontSize = if (LocalIsTv.current) 11.sp else 9.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 0.5.sp,
+        modifier = modifier
+            .background(if (isBdflix) Color(0xFF111111) else Brand, RoundedCornerShape(topStart = 3.dp, bottomEnd = 8.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 /** Netflix's red "New Episodes" strip along the bottom of a poster. */
@@ -302,6 +319,7 @@ fun LandscapeCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
         )
+        SourceTag(title, Modifier.align(Alignment.TopStart))
     }
 }
 

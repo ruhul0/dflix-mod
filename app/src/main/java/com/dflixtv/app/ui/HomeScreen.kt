@@ -62,6 +62,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import java.io.File
+import java.io.IOException
 
 class HomeViewModel : ViewModel() {
     var rows by mutableStateOf<List<HomeRow>>(emptyList())
@@ -76,6 +77,9 @@ class HomeViewModel : ViewModel() {
         private set
     private var picksJob: Job? = null
     var featured by mutableStateOf<TitleSummary?>(null)
+    /** False off the home Wi-Fi (dflix.live unreachable): DFLIX rows/cards are hidden, BDFLIX stay. */
+    var dflixAvailable by mutableStateOf(true)
+        private set
 
     init {
         load()
@@ -86,20 +90,38 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             // Last session's rows show instantly; fresh ones replace them when they arrive.
             if (rows.isEmpty()) readCache()?.let(::show)
-            val dflix = runCatching { DflixApi.homeRows() }
-            dflix.onSuccess { result ->
-                show(result)
-                writeCache(result)
+            // Probe first: off the home Wi-Fi dflix.live is unreachable, so DFLIX rows are
+            // hidden entirely and only the internet (BDFLIX/TMDB) catalog is shown.
+            val avail = DflixApi.isReachable()
+            dflixAvailable = avail
+            val dflix = if (avail) runCatching { DflixApi.homeRows() }
+                else runCatching<List<HomeRow>> { throw IOException("DFLIX unavailable on this connection") }
+            if (avail) {
+                dflix.onSuccess { result ->
+                    show(result)
+                    writeCache(result)
+                }
+            } else {
+                // Strip any cached DFLIX rows from what is on screen.
+                rows = rows.mapNotNull { row ->
+                    row.titles.filter { it.source == "bdflix" }.takeIf { it.isNotEmpty() }?.let { HomeRow(row.label, it) }
+                }
+                if (featured?.source == "dflix") featured = null
             }
             // Merged BDFLIX/TMDB catalog appended after the dflix.live rows.
             val bdflix = runCatching { BdflixApi.homeRows() }.getOrDefault(emptyList())
             if (bdflix.isNotEmpty()) {
-                rows = dflix.getOrNull().orEmpty() + bdflix
+                rows = (if (avail) dflix.getOrNull().orEmpty() else emptyList()) + bdflix
                 if (featured == null) {
                     featured = rows.firstNotNullOfOrNull { row -> row.titles.firstOrNull { it.backdropPath != null } }
                 }
             }
-            dflix.onFailure { if (bdflix.isEmpty()) error = it.message ?: "Could not load" }
+            dflix.onFailure {
+                if (bdflix.isEmpty()) {
+                    error = if (avail) it.message ?: "Could not load"
+                    else "DFLIX is not available on this connection, and BDFLIX titles could not load."
+                }
+            }
         }
     }
 
@@ -124,6 +146,11 @@ class HomeViewModel : ViewModel() {
     fun refreshLocal() {
         continueWatching = DflixApp.store.continueWatching()
         myList = DflixApp.store.myList()
+        viewModelScope.launch {
+            val avail = DflixApi.isReachable()
+            dflixAvailable = avail
+            if (!avail) continueWatching = emptyList() // all continue entries are DFLIX files
+        }
         viewModelScope.launch { runCatching { NewEpisodes.checkIfDue() } }
         // AI picks refresh in the background when the viewer's history changed or once a day.
         if (picksJob?.isActive != true) {
@@ -151,6 +178,8 @@ fun HomeScreen(open: (TitleSummary) -> Unit, topInset: Dp, listState: LazyListSt
 
     val trending = vm.rows.firstOrNull { it.label.startsWith("Trending") }
     val others = vm.rows.filter { it !== trending }
+    // Off the home Wi-Fi, DFLIX-sourced cards are hidden everywhere on Home.
+    val visibleMyList = if (vm.dflixAvailable) vm.myList else vm.myList.filter { it.source == "bdflix" }
 
     // The billboard is the first list item, so it scrolls away under the header like Netflix.
     LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 48.dp)) {
@@ -160,15 +189,15 @@ fun HomeScreen(open: (TitleSummary) -> Unit, topInset: Dp, listState: LazyListSt
                 else PhoneBillboard(featured, topInset, onInfo = { open(featured) }, onListChanged = vm::refreshLocal)
             }
         }
-        if (vm.continueWatching.isNotEmpty()) {
+        if (vm.dflixAvailable && vm.continueWatching.isNotEmpty()) {
             item(key = "continue") {
                 ContinueRow(vm.continueWatching) { PlayerActivity.start(context, it.titleId, it.fileId) }
             }
         }
-        if (vm.myList.isNotEmpty()) {
-            item(key = "mylist") { TitleRow("My List", vm.myList, onClick = { open(it) }) }
+        if (visibleMyList.isNotEmpty()) {
+            item(key = "mylist") { TitleRow("My List", visibleMyList, onClick = { open(it) }) }
         }
-        if (vm.topPicks.isNotEmpty()) {
+        if (vm.dflixAvailable && vm.topPicks.isNotEmpty()) {
             item(key = "picks") {
                 TitleRow("Top Picks for You", vm.topPicks, onClick = { open(it) }, onFocused = { if (isTv) vm.featured = it })
             }

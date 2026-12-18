@@ -322,7 +322,11 @@ private fun MainScreen(open: (TitleSummary) -> Unit) {
 private fun MyListScreen(open: (TitleSummary) -> Unit) {
     var titles by remember(SyncState.version) { mutableStateOf(DflixApp.store.myList()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { titles = DflixApp.store.myList() }
-    if (titles.isEmpty()) {
+    // Off the home Wi-Fi, DFLIX entries are hidden (their files can't play here).
+    var dflixAvailable by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { dflixAvailable = com.dflixtv.app.data.DflixApi.isReachable() }
+    val visibleTitles = if (dflixAvailable) titles else titles.filter { it.source == "bdflix" }
+    if (visibleTitles.isEmpty()) {
         CenterMessage("Add shows and movies with + My List to find them here")
         return
     }
@@ -333,6 +337,6 @@ private fun MyListScreen(open: (TitleSummary) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(titles, key = { "${it.source}/${it.id}" }) { t -> PosterCard(t, onClick = { open(t) }, width = width) }
+        items(visibleTitles, key = { "${it.source}/${it.id}" }) { t -> PosterCard(t, onClick = { open(t) }, width = width) }
     }
 }

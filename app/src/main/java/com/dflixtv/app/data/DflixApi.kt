@@ -8,6 +8,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 /**
  * Client for dflix.live. JSON endpoints are used where they exist; title details, home rows and
@@ -29,6 +30,28 @@ object DflixApi {
         path?.takeIf { it.startsWith("/") }?.let { "$BASE/api/image/$type$it" }
 
     fun streamUrl(fileId: Long) = "$BASE/api/stream/$fileId"
+
+    // The DFLIX library lives on the home Wi-Fi file server: off that network dflix.live
+    // is unreachable and its titles can't play, so UI hides them (BDFLIX/TMDB titles stay).
+    @Volatile private var reachableCache: Boolean? = null
+    @Volatile private var reachableAt = 0L
+
+    /** True when dflix.live answers on this connection. Cached 5 minutes; short timeout. */
+    suspend fun isReachable(force: Boolean = false): Boolean {
+        val now = System.currentTimeMillis()
+        if (!force && reachableCache != null && now - reachableAt < 5 * 60_000L) return reachableCache!!
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val request = Request.Builder().url("$BASE/").head().build()
+                val call = client.newCall(request)
+                call.timeout().timeout(4, TimeUnit.SECONDS)
+                call.execute().use { it.code in 200..399 }
+            }.getOrDefault(false)
+        }
+        reachableCache = result
+        reachableAt = now
+        return result
+    }
     fun audioFixUrl(fileId: Long) = "$BASE/api/audio/$fileId"
     fun absolute(path: String) = if (path.startsWith("http")) path else BASE + path
 

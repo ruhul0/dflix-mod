@@ -24,6 +24,8 @@ data class TitleSummary(
     val tmdbId: Long? = null,
 ) {
     val isShow: Boolean get() = kind == "tv"
+    /** Source chip shown on posters: DFLIX = home Wi-Fi file server, BDFLIX = TMDB/internet embeds. */
+    val sourceLabel: String get() = if (source == "bdflix") "BDFLIX" else "DFLIX"
     val posterUrl: String? get() = posterPath?.let { if (it.startsWith("http")) it else DflixApi.imageUrl("poster", it) }
     val backdropUrl: String? get() = backdropPath?.let { if (it.startsWith("http")) it else DflixApi.imageUrl("backdrop", it) }
     val genreList: List<String> get() = parseGenres(genres)

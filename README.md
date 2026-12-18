@@ -9,6 +9,7 @@ A Netflix-style Android TV and phone client for [dflix.live](https://dflix.live)
 - TV Shows / Movies / Anime grids with sort and language filters; search with recent searches, voice search (🎤 or the remote's Search key) and **✨ Ask AI** ("space movies like Interstellar").
 - Title pages with seasons and episodes, resume, trailers (YouTube), and a "More like this" carousel.
 - **BDFLIX (TMDB) catalog, merged in:** extra movies & series from TMDB appear as `BDFLIX · …` rows on Home and in Search results. Their title pages show seasons/episodes and play through embed servers (Server 1–4 picker) in a built-in WebView player. Needs a free TMDB v3 key — paste it in Settings (or `tmdb.key` in `local.properties` / `$TMDB_API_KEY` at build time). Without a key, only the dflix.live library shows.
+- **Source labels + Wi-Fi awareness:** every poster carries a corner chip naming its source — `DFLIX` (home Wi-Fi file server) or `BDFLIX` (TMDB/internet). When dflix.live is unreachable on the current connection, DFLIX rows, cards, search hits and browse grids are hidden and only BDFLIX titles show.
 - A red **NEW EPISODES** tag on followed shows that gained episodes (checked daily).
 - Remote, arrow keys and keyboard throughout; Back returns focus to the card you came from.
 

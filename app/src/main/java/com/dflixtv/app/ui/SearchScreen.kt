@@ -110,8 +110,8 @@ class SearchViewModel : ViewModel() {
         job = viewModelScope.launch {
             delay(350)
             searching = true
-            // dflix.live library first, then merged TMDB (BDFLIX) matches.
-            val dflix = runCatching { DflixApi.search(text.trim()) }.getOrDefault(emptyList())
+            // dflix.live library first (only when reachable on this connection), then TMDB matches.
+            val dflix = if (DflixApi.isReachable()) runCatching { DflixApi.search(text.trim()) }.getOrDefault(emptyList()) else emptyList()
             val bdflix = runCatching { BdflixApi.search(text.trim()) }.getOrDefault(emptyList())
             results = dflix + bdflix
             searching = false

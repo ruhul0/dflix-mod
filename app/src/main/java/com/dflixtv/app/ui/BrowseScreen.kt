@@ -38,6 +38,9 @@ class BrowseViewModel(initial: BrowseFilter) : ViewModel() {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    /** True when dflix.live is unreachable on this connection (off home Wi-Fi): grid stays hidden. */
+    var unavailable by mutableStateOf(false)
+        private set
     private var page = 0
     private var hasMore = true
     private var job: Job? = null
@@ -61,6 +64,12 @@ class BrowseViewModel(initial: BrowseFilter) : ViewModel() {
         if (loading || !hasMore) return
         loading = true
         job = viewModelScope.launch {
+            if (!DflixApi.isReachable()) {
+                unavailable = true
+                loading = false
+                return@launch
+            }
+            unavailable = false
             runCatching { DflixApi.browse(filter, page + 1) }
                 .onSuccess { response ->
                     val known = items.mapTo(HashSet()) { it.id }
@@ -113,6 +122,7 @@ fun BrowseScreen(key: String, initial: BrowseFilter, open: (TitleSummary) -> Uni
             item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                 val error = vm.error
                 when {
+                    vm.unavailable -> CenterMessage("DFLIX is only available on your home Wi-Fi.\nBDFLIX titles are on the Home screen.")
                     vm.loading -> CenterMessage("Loading…")
                     error != null -> RetryMessage("Could not load: $error", vm::loadMore)
                     else -> CenterMessage("Nothing here")

@@ -27,6 +27,7 @@ class BdflixParsingTest {
 
         val movie = results[0]
         assertEquals("bdflix", movie.source)
+        assertEquals("BDFLIX", movie.sourceLabel)
         assertEquals(1003596L, movie.id)
         assertEquals(1003596L, movie.tmdbId)
         assertEquals("Avengers: Doomsday", movie.title)
@@ -74,6 +75,7 @@ class BdflixParsingTest {
         )
         val t = parsed.single().titles.single()
         assertEquals("dflix", t.source)
+        assertEquals("DFLIX", t.sourceLabel)
         assertEquals("https://dflix.live/api/image/poster/d.jpg", t.posterUrl)
     }
 }
