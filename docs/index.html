@@ -3,122 +3,420 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DFLIX TV — Movies &amp; Series for Android TV and Phone</title>
-<meta name="description" content="DFLIX TV is a Netflix-style Android TV and phone client: browse, search and stream your library, with a merged TMDB (BDFLIX) catalog, subtitles, phone-as-remote casting, and self-updates from GitHub Releases.">
+<title>DFLIX TV — Watch Movies, TV Shows &amp; Live TV Online</title>
+<meta name="description" content="Watch movies, TV shows, anime and live BDIX IPTV channels free in your browser: TMDB catalog, embed player servers, trailers, My List and Continue Watching.">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
-  :root{ --red:#e50914; --bg:#0b0b0b; --panel:#161616; --line:#262626; --text:#f5f5f5; --muted:#a3a3a3; }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
-  a{color:inherit}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;z-index:10;background:#000000d9;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-  .bar{display:flex;align-items:center;gap:18px;padding:14px 0}
-  .logo{color:var(--red);font-weight:800;font-size:24px;letter-spacing:1px;text-decoration:none}
-  .bar nav{margin-left:auto;display:flex;gap:18px;align-items:center}
-  .bar nav a{color:#ddd;text-decoration:none;font-size:14px}
-  .bar nav a:hover{color:#fff}
-  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;border-radius:8px;padding:12px 22px;font-size:15px}
-  .btn:hover{background:#f6121d}
-  .btn.ghost{background:#2a2a2a}
-  .btn.ghost:hover{background:#3a3a3a}
-  .hero{padding:84px 0 64px;text-align:center;background:radial-gradient(ellipse 70% 90% at 50% 0%,#4a0d0d 0%,var(--bg) 65%)}
-  .hero h1{font-size:clamp(34px,6vw,58px);line-height:1.08;margin-bottom:16px}
-  .hero h1 span{color:var(--red)}
-  .hero p{color:#d4d4d4;max-width:680px;margin:0 auto 14px;font-size:17px}
-  .ver{color:var(--muted);font-size:13px;margin-bottom:26px}
-  .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  section{padding:52px 0}
-  h2{font-size:28px;margin-bottom:8px}
-  .sub{color:var(--muted);margin-bottom:26px;max-width:720px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
-  .card h3{font-size:16px;margin-bottom:6px}
-  .card p{color:var(--muted);font-size:14px}
-  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  th,td{padding:14px 16px;text-align:left;font-size:14px;border-bottom:1px solid var(--line);vertical-align:top}
-  tr:last-child td{border-bottom:0}
-  th{background:#1d1d1d}
-  .chip{display:inline-block;color:#fff;font-weight:800;font-size:11px;letter-spacing:.5px;border-radius:4px;padding:3px 8px;white-space:nowrap}
-  .chip.dflix{background:var(--red)}
-  .chip.bdflix{background:#111;border:1px solid #555}
-  ol.steps{counter-reset:s;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  ol.steps li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;font-size:14px;color:#ddd}
-  ol.steps li::before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;margin-bottom:10px}
-  code{background:#222;border-radius:5px;padding:2px 7px;font-size:13px;color:#ffd7d7;word-break:break-all}
-  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:13px}
-  footer a{color:#ddd}
-  @media (prefers-reduced-motion:no-preference){ .hero h1{animation:rise .6s ease both} @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}} }
+  :root{--red:#e50914;--bg:#141414;--panel:#1c1c1c;--line:#2a2a2a;--muted:#b3b3b3}
+  body{background:var(--bg);color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  button{font-family:inherit;cursor:pointer}
+  img{display:block}
+  ::-webkit-scrollbar{height:6px;width:6px}::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+  .header{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;gap:16px;padding:12px 4vw;background:linear-gradient(#000d,transparent)}
+  .logo{color:var(--red);font-size:25px;font-weight:800;letter-spacing:1px;cursor:pointer;flex:0 0 auto}
+  .nav{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{background:none;border:0;color:#e5e5e5;font-size:14px;padding:4px 2px;white-space:nowrap}
+  .nav button.active{color:#fff;font-weight:700;border-bottom:2px solid var(--red)}
+  .spacer{flex:1}
+  .searchbox{position:relative}
+  .searchbox input{background:#000a;border:1px solid #555;color:#fff;padding:7px 12px;border-radius:6px;width:180px;outline:none}
+  .suggest{position:absolute;right:0;top:112%;width:330px;max-width:86vw;background:#181818f5;border:1px solid var(--line);border-radius:8px;overflow:hidden;z-index:60}
+  .suggest button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:#fff;padding:8px 10px;text-align:left;font-size:13px}
+  .suggest button:hover{background:#2a2a2a}
+  .suggest img{width:34px;height:48px;object-fit:cover;border-radius:3px;background:#222}
+  .dl{background:var(--red);color:#fff;text-decoration:none;font-weight:700;font-size:13px;border-radius:6px;padding:8px 14px;white-space:nowrap}
+  .hero{position:relative;height:82vh;min-height:430px;background-size:cover;background-position:center 20%}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(77deg,#000d 25%,transparent 60%),linear-gradient(transparent 55%,var(--bg))}
+  .hero-body{position:absolute;z-index:2;left:4vw;bottom:17%;max-width:560px}
+  .hero-body h1{font-size:clamp(29px,4.5vw,56px);margin-bottom:13px;text-shadow:0 2px 12px #000}
+  .hero-body p{color:#e5e5e5;line-height:1.45;max-height:96px;overflow:hidden;margin-bottom:20px;text-shadow:0 1px 6px #000}
+  .btn{border:0;border-radius:6px;padding:10px 24px;font-size:15px;font-weight:700;margin-right:10px}
+  .btn-play{background:#fff;color:#000}.btn-info{background:#6d6d6eb3;color:#fff}.btn-red{background:var(--red);color:#fff}
+  .main{padding:0 4vw 56px}
+  .row-wrap{margin-top:26px}.row-wrap h2{font-size:19px;margin-bottom:10px}
+  .row-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+  .card{flex:0 0 auto;width:258px;border-radius:8px;overflow:hidden;background:var(--panel);cursor:pointer;border:0;padding:0;text-align:left;color:#fff;position:relative}
+  .card:hover{transform:scale(1.04)}
+  .card img{width:258px;height:145px;object-fit:cover;background:#222}
+  .card-meta{padding:8px 10px;font-size:13px}
+  .card-meta .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-meta .y{color:var(--muted);font-size:12px;margin-top:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;padding:0 4vw}
+  .grid .card{width:100%}.grid .card img{width:100%;height:auto;aspect-ratio:16/9}
+  .page-title{padding:96px 4vw 18px;font-size:26px}
+  .empty{color:var(--muted);padding:36px 0;text-align:center}
+  .overlay{position:fixed;inset:0;z-index:100;background:#000c;overflow-y:auto}
+  .modal{max-width:880px;margin:4vh auto 6vh;background:#181818;border-radius:10px;overflow:hidden;position:relative}
+  .modal .hero-img{width:100%;aspect-ratio:16/8.2;object-fit:cover;background:#222}
+  .modal-body{padding:22px 34px 32px}
+  .modal-body h1{font-size:33px;margin-bottom:10px}
+  .meta{color:#46d369;font-size:14px;margin-bottom:12px}.meta span{color:var(--muted);margin-left:12px}
+  .overview{line-height:1.55;color:#e5e5e5;margin-bottom:18px}
+  .cast{color:var(--muted);font-size:13px;margin:16px 0}
+  .trailer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000;margin-top:16px}
+  .close-x{position:absolute;top:14px;right:14px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:#181818;color:#fff;font-size:17px}
+  .player-head{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#000;flex-wrap:wrap}
+  .player-head .ttl{font-weight:700;margin-right:auto}
+  .player-head select,.player-head input{background:#222;color:#fff;border:1px solid #444;border-radius:6px;padding:6px 8px}
+  .player-frame,.player-video{width:100%;aspect-ratio:16/9;border:0;background:#000}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px}
+  .genre-chip{background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:20px;padding:7px 16px;font-size:14px}
+  .genre-chip:hover{background:var(--red);border-color:var(--red)}
+  .iptv-filters{display:flex;gap:8px;padding:0 4vw 16px;flex-wrap:wrap}
+  .iptv-filters button{background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:20px;padding:6px 16px}
+  .iptv-filters button.active{background:var(--red);border-color:var(--red)}
+  .ch-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px}
+  .ch-card img{width:84px;height:84px;object-fit:contain;border-radius:10px;background:#ffffff14;padding:6px}
+  .live-badge{position:absolute;top:8px;left:8px;background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:4px;padding:2px 7px;letter-spacing:.5px}
+  .foot{padding:26px 4vw 40px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  .foot a{color:#ddd}
+  @media (max-width:720px){ .searchbox input{width:120px} .dl{display:none} }
 </style>
 </head>
 <body>
-<header><div class="wrap bar">
-  <a class="logo" href="https://ruhul0.github.io/dflix-mod/">DFLIX&nbsp;TV</a>
-  <nav>
-    <a href="#features">Features</a>
-    <a href="#sources">Sources</a>
-    <a href="#install">Install</a>
-    <a href="https://github.com/ruhul0/dflix-mod">GitHub</a>
-    <a class="btn" style="padding:9px 16px" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">Download APK</a>
-  </nav>
-</div></header>
 
-<main>
-  <div class="hero"><div class="wrap">
-    <h1>Your movies. Your TV.<br><span>One app.</span></h1>
-    <p>A Netflix-style client for Android TV and phones — browse, search and stream your library with subtitles, Continue Watching, and your phone as a remote. Now with a merged TMDB catalog for thousands more movies &amp; series.</p>
-    <p class="ver" id="version">Latest release: v1.0.33</p>
-    <div class="ctas">
-      <a class="btn" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">⬇ Download latest APK</a>
-      <a class="btn ghost" href="https://github.com/ruhul0/dflix-mod/releases">All releases</a>
-    </div>
-  </div></div>
+<header class="header">
+  <div class="logo" data-tab="home">DFLIX TV</div>
+  <nav class="nav" id="nav"></nav>
+  <div class="spacer"></div>
+  <div class="searchbox">
+    <input id="search" placeholder="Titles, people, genres…" autocomplete="off">
+    <div class="suggest" id="suggest" hidden></div>
+  </div>
+  <a class="dl" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">⬇ Get the App</a>
+</header>
 
-  <section id="features"><div class="wrap">
-    <h2>Features</h2>
-    <p class="sub">Built for the big screen and the phone in your pocket — D-pad, touch, voice, and remote control between them.</p>
-    <div class="grid">
-      <div class="card"><h3>🎬 Netflix-style home</h3><p>Billboard, Top 10, Continue Watching, My List synced between phone and TV, and cover-flow rows that load instantly from cache.</p></div>
-      <div class="card"><h3>🔎 Search &amp; Ask AI</h3><p>Text, voice and remote search with recent searches, plus optional AI picks (“space movies like Interstellar”) via OpenRouter — every pick resolves to a playable title.</p></div>
-      <div class="card"><h3>▶ Real file playback</h3><p>ExoPlayer plays original MKV/MP4 with an FFmpeg decoder for AC3/E-AC3/DTS/TrueHD, automatic English subtitles (embedded or online), audio-track panel, sleep timer, next-episode card and picture-in-picture.</p></div>
-      <div class="card"><h3>📱 Phone as remote</h3><p>“Play on TV” finds DFLIX TVs on the same Wi-Fi — send a title at your position, then pause, seek and stop from the phone. No setup.</p></div>
-      <div class="card"><h3>🌐 BDFLIX catalog merged in</h3><p>Thousands more movies and series from TMDB appear on Home and Search, with seasons/episodes and an embed player (Server 1–4). Add a free TMDB key in Settings to enable.</p></div>
-      <div class="card"><h3>🔄 Self-updating</h3><p>The sideload build checks GitHub Releases on launch and offers the newest version — no manual APK hunting.</p></div>
-    </div>
-  </div></section>
+<section class="hero" id="hero" hidden>
+  <div class="hero-body">
+    <h1 id="hero-title"></h1><p id="hero-desc"></p>
+    <button class="btn btn-play" id="hero-play">▶ Play</button>
+    <button class="btn btn-info" id="hero-info">ⓘ More Info</button>
+  </div>
+</section>
 
-  <section id="sources"><div class="wrap">
-    <h2>Two sources, labeled on every poster</h2>
-    <p class="sub">Every card carries a corner chip so you always know where a title lives — and what will play on your current connection.</p>
-    <table>
-      <tr><th>Label</th><th>Source</th><th>Availability</th></tr>
-      <tr><td><span class="chip dflix">DFLIX</span></td><td>Your home library files, served from your own Wi-Fi file server</td><td>Home Wi-Fi only. Off that network these titles are hidden automatically.</td></tr>
-      <tr><td><span class="chip bdflix">BDFLIX</span></td><td>TMDB catalog (metadata &amp; posters) with embed-server streaming</td><td>Any internet connection.</td></tr>
-    </table>
-  </div></section>
+<main class="main" id="home-main"></main>
+<div id="grid-view" hidden></div>
+<div id="iptv-view" hidden></div>
 
-  <section id="install"><div class="wrap">
-    <h2>Install on a TV (no adb)</h2>
-    <p class="sub">Latest APK, always this address:</p>
-    <p style="margin-bottom:22px"><code>https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk</code></p>
-    <ol class="steps">
-      <li>Install the free <b>Downloader</b> app (Play Store / Amazon Appstore) and enter the URL above — or copy the APK onto a USB stick and open it with a file manager.</li>
-      <li>Allow <b>“Install unknown apps”</b> for Downloader (or your file manager) when prompted.</li>
-      <li>Install, launch, and enjoy. Future versions will offer themselves inside the app.</li>
-    </ol>
-  </div></section>
-</main>
-
-<footer><div class="wrap">
-  DFLIX TV · Source on <a href="https://github.com/ruhul0/dflix-mod">GitHub</a> · Releases on <a href="https://github.com/ruhul0/dflix-mod/releases">GitHub Releases</a><br>
+<div class="foot">
+  Watch online in your browser, or get the Android TV app:
+  <a href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">Download APK</a> ·
+  <a href="https://github.com/ruhul0/dflix-mod">GitHub source</a><br>
   Metadata &amp; posters via TMDB. This product uses the TMDB API but is not endorsed by TMDB.
-</div></footer>
+</div>
+
+<div class="overlay" id="detail-overlay" hidden><div class="modal" id="detail-modal"></div></div>
+<div class="overlay" id="player-overlay" hidden style="background:#000"></div>
 
 <script>
-  // Show the real latest version when the GitHub API cooperates; static text is the fallback.
-  fetch("https://api.github.com/repos/ruhul0/dflix-mod/releases/latest", {headers: {"Accept": "application/vnd.github+json"}})
-    .then(r => r.ok ? r.json() : null)
-    .then(d => { if (d && d.tag_name) document.getElementById("version").textContent = "Latest release: " + d.tag_name; })
-    .catch(() => {});
+"use strict";
+/* TMDB key is public on any static site (same as the original BDFLIX web app). */
+const KEY = atob("MDc2YzViYmNkMmNmM2VjNjkyOWEzZGJhODAwZjE1ZTQ=");
+const TMDB = "https://api.themoviedb.org/3";
+const IMG_P = "https://image.tmdb.org/t/p/w500", IMG_B = "https://image.tmdb.org/t/p/w780", IMG_BL = "https://image.tmdb.org/t/p/w1280";
+const M3U_URL = "https://raw.githubusercontent.com/abusaeeidx/Mrgify-BDIX-IPTV/main/playlist.m3u";
+
+const PROVIDERS = {
+  server1:{label:"Server 1", movie:id=>`https://vidsrc.me/embed/movie?tmdb=${id}`, tv:(id,s,e)=>`https://vidsrc.me/embed/tv?tmdb=${id}&season=${s}&episode=${e}`},
+  server2:{label:"Server 2", movie:id=>`https://vidsrc.to/embed/movie/${id}`, tv:(id,s,e)=>`https://vidsrc.to/embed/tv/${id}/${s}/${e}`},
+  server3:{label:"Server 3", movie:id=>`https://www.2embed.cc/embed/${id}`, tv:(id,s,e)=>`https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`},
+  server4:{label:"Server 4", movie:id=>`https://vidlink.pro/movie/${id}`, tv:(id,s,e)=>`https://vidlink.pro/tv/${id}/${s}/${e}`},
+};
+
+const ROWS = {
+  home:[
+    ["Top 10 Movies in Bangladesh Today","/trending/movie/day",{}],
+    ["Trending Now","/trending/all/day",{}],
+    ["Only on DFLIX","/discover/tv",{with_networks:"213",sort_by:"popularity.desc"}],
+    ["Popular on DFLIX","/trending/all/week",{}],
+    ["New Movies","/movie/now_playing",{}],
+    ["Top Rated Movies","/movie/top_rated",{}],
+    ["Action & Adventure","/discover/movie",{with_genres:"28,12",sort_by:"popularity.desc"}],
+    ["Anime","/discover/tv",{with_genres:"16",with_original_language:"ja",sort_by:"popularity.desc"}],
+    ["K-Dramas","/discover/tv",{with_original_language:"ko",sort_by:"popularity.desc"}],
+    ["Crime & Thriller","/discover/movie",{with_genres:"80,53",sort_by:"popularity.desc"}],
+  ],
+  shows:[["Trending TV","/trending/tv/week",{}],["Korean TV","/discover/tv",{with_original_language:"ko",sort_by:"popularity.desc"}],["Indian TV","/discover/tv",{with_original_language:"hi",sort_by:"popularity.desc"}],["Crime TV","/discover/tv",{with_genres:"80",sort_by:"popularity.desc"}],["Reality","/discover/tv",{with_genres:"10764",sort_by:"popularity.desc"}]],
+  movies:[["Trending Movies","/trending/movie/week",{}],["Hollywood","/discover/movie",{with_original_language:"en",sort_by:"popularity.desc"}],["Bollywood","/discover/movie",{with_original_language:"hi",sort_by:"popularity.desc"}],["Action","/discover/movie",{with_genres:"28",sort_by:"popularity.desc"}],["Comedy","/discover/movie",{with_genres:"35",sort_by:"popularity.desc"}],["Animated","/discover/movie",{with_genres:"16",sort_by:"popularity.desc"}]],
+  anime:[["Top Anime Today","/discover/tv",{with_genres:"16",with_original_language:"ja",sort_by:"popularity.desc"}],["Top Rated Anime","/discover/tv",{with_genres:"16",with_original_language:"ja",vote_count_gte:"300",sort_by:"vote_average.desc"}],["Anime Movies","/discover/movie",{with_genres:"16",with_original_language:"ja",sort_by:"popularity.desc"}]],
+};
+ROWS.anime[1][2] = {with_genres:"16",with_original_language:"ja","vote_count.gte":"300",sort_by:"vote_average.desc"};
+
+const NAV = [["home","Home"],["shows","Shows"],["movies","Movies"],["anime","Anime"],["categories","Categories"],["iptv","Live TV"],["mylist","My List"]];
+let tab = "home";
+const cache = new Map(); // "type:id" -> item
+const lsGet = (k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}};
+const lsSet = (k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const titleOf = i => i.title || i.name || "Untitled";
+const typeOf = i => i.media_type === "tv" || !i.title ? "tv" : "movie";
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function tmdb(path, params={}){
+  const u = new URL(TMDB+path);
+  u.searchParams.set("api_key", KEY);
+  for (const [k,v] of Object.entries(params)) u.searchParams.set(k,v);
+  for (let a=0;a<3;a++){
+    try{ const r = await fetch(u); if(r.status===429) throw new Error("429"); if(!r.ok) throw new Error(r.status); return await r.json(); }
+    catch(e){ if(a===2) return null; await new Promise(r=>setTimeout(r,350*(a+1))); }
+  }
+}
+function reg(item){ const t=item.media_type||typeOf(item); cache.set(t+":"+item.id, {...item, media_type:t}); return item; }
+function cardHTML(item){
+  reg(item);
+  const t = item.media_type || typeOf(item);
+  const src = item.backdrop_path ? IMG_B+item.backdrop_path : item.poster_path ? IMG_P+item.poster_path : "https://placehold.co/480x270/181818/E50914?text=DFLIX";
+  const yr = (item.release_date||item.first_air_date||"").slice(0,4);
+  return `<button class="card" data-open="${t}:${item.id}"><img src="${src}" alt="${esc(titleOf(item))}" loading="lazy" onerror="this.src='https://placehold.co/480x270/181818/E50914?text=DFLIX'"><div class="card-meta"><div class="t">${esc(titleOf(item))}</div><div class="y">${yr} · ★ ${(item.vote_average??0).toFixed(1)}</div></div></button>`;
+}
+function rowsHTML(rows){
+  return rows.filter(r=>r.items.length).map(r=>`<section class="row-wrap"><h2>${esc(r.title)}</h2><div class="row-scroll">${r.items.map(cardHTML).join("")}</div></section>`).join("");
+}
+function showGrid(title, items){
+  document.getElementById("home-main").hidden = true;
+  document.getElementById("iptv-view").hidden = true;
+  const gv = document.getElementById("grid-view"); gv.hidden = false;
+  gv.innerHTML = `<h1 class="page-title">${esc(title)}</h1>` + (items.length
+    ? `<div class="grid">${items.map(cardHTML).join("")}</div>`
+    : `<p class="empty">No titles found.</p>`);
+  window.scrollTo({top:0});
+}
+function setActiveNav(){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+}
+async function loadTab(t){
+  tab = t; setActiveNav();
+  const hero = document.getElementById("hero");
+  const main = document.getElementById("home-main");
+  const gv = document.getElementById("grid-view");
+  const iv = document.getElementById("iptv-view");
+  gv.hidden = true; iv.hidden = true; main.hidden = false;
+  hero.hidden = t !== "home";
+  if (t === "iptv"){ main.hidden = true; iv.hidden = false; await loadIptv(); return; }
+  if (t === "categories"){ main.innerHTML = `<h1 class="page-title">Categories</h1><p class="empty">Loading genres…</p>`; await loadCategories(); return; }
+  if (t === "mylist"){
+    const list = lsGet("dflixweb_watchlist", []);
+    main.innerHTML = `<h1 class="page-title">My List</h1>` + (list.length
+      ? `<div class="grid" style="padding:0">${list.map(cardHTML).join("")}</div>`
+      : `<p class="empty">Your list is empty. Add titles with + My List in details.</p>`);
+    return;
+  }
+  main.innerHTML = `<p class="empty" style="padding-top:110px">Loading…</p>`;
+  // Continue Watching on home
+  let head = "";
+  if (t === "home"){
+    const hist = lsGet("dflixweb_history", []);
+    if (hist.length) head = `<section class="row-wrap"><h2>Continue Watching</h2><div class="row-scroll">${hist.map(cardHTML).join("")}</div></section>`;
+  }
+  const data = await Promise.all(ROWS[t].map(async ([title,path,params])=>{
+    const d = await tmdb(path, params);
+    return {title, items:(d?.results||[]).filter(x=>x.poster_path||x.backdrop_path)};
+  }));
+  main.innerHTML = head + (rowsHTML(data) || `<p class="empty">Could not load titles. Check your connection and refresh.</p>`);
+}
+
+async function loadCategories(){
+  const main = document.getElementById("home-main");
+  const [m, tv] = await Promise.all([tmdb("/genre/movie/list"), tmdb("/genre/tv/list")]);
+  const chip = (type,g)=>`<button class="genre-chip" data-genre="${type}:${g.id}:${esc(g.name)}">${esc(g.name)}</button>`;
+  main.innerHTML = `<h1 class="page-title">Categories</h1>
+    <section style="padding:0 4vw 22px"><h2 style="font-size:19px;margin-bottom:12px">Movies</h2><div class="chip-row">${(m?.genres||[]).map(g=>chip("movie",g)).join("")}</div></section>
+    <section style="padding:0 4vw 22px"><h2 style="font-size:19px;margin-bottom:12px">TV Shows</h2><div class="chip-row">${(tv?.genres||[]).map(g=>chip("tv",g)).join("")}</div></section>
+    <div id="genre-results"></div>`;
+}
+
+let iptvChannels = null;
+async function loadIptv(){
+  const iv = document.getElementById("iptv-view");
+  if (!iptvChannels){
+    iv.innerHTML = `<h1 class="page-title">Live TV</h1><p class="empty">Loading channels…</p>`;
+    try{
+      const text = await (await fetch(M3U_URL)).text();
+      iptvChannels = [];
+      let cur = null;
+      for (const raw of text.split("\n")){
+        const line = raw.trim();
+        if (line.startsWith("#EXTINF")){
+          const logo = (line.match(/tvg-logo="([^"]+)"/i)||[])[1] || "";
+          const grp = ((line.match(/group-title="([^"]+)"/i)||[])[1] || "").toLowerCase();
+          const name = line.split(",").pop().trim() || "Channel";
+          const cat = /sport/.test(grp+name) ? "sports" : /news/.test(grp+name) ? "news" : /movie|entertain/.test(grp) ? "movies" : /kid|cartoon/.test(grp+name) ? "kids" : "bangla";
+          cur = {name, logo, cat};
+        } else if (line.startsWith("http") && cur){ iptvChannels.push({...cur, url:line}); cur=null; }
+      }
+    }catch(e){ iptvChannels = []; }
+  }
+  renderIptv("all");
+}
+function renderIptv(filter){
+  const iv = document.getElementById("iptv-view");
+  const list = filter==="all" ? iptvChannels : iptvChannels.filter(c=>c.cat===filter);
+  iv.innerHTML = `<h1 class="page-title">BDIX Live TV (${iptvChannels.length} channels)</h1>
+    <div class="iptv-filters">${["all","sports","news","movies","kids","bangla"].map(f=>`<button class="${f===filter?"active":""}" data-iptv-filter="${f}">${f}</button>`).join("")}</div>
+    <div class="grid">${list.map((c,i)=>`<button class="card ch-card" data-channel="${iptvChannels.indexOf(c)}"><span class="live-badge">LIVE</span><img src="${esc(c.logo)}" alt="${esc(c.name)}" loading="lazy" onerror="this.style.display='none'"><div class="card-meta"><div class="t">${esc(c.name)}</div></div></button>`).join("")}</div>`;
+}
+
+/* ---------- detail + player ---------- */
+async function openDetail(item, type){
+  const ov = document.getElementById("detail-overlay"), modal = document.getElementById("detail-modal");
+  ov.hidden = false;
+  modal.innerHTML = `<button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button><div class="modal-body"><p class="empty">Loading…</p></div>`;
+  document.body.style.overflow = "hidden";
+  const [data, videos, credits, recs] = await Promise.all([
+    tmdb(`/${type}/${item.id}`), tmdb(`/${type}/${item.id}/videos`),
+    tmdb(`/${type}/${item.id}/credits`), tmdb(`/${type}/${item.id}/recommendations`),
+  ]);
+  const d = data || item;
+  const vids = videos?.results || [];
+  const trailer = vids.find(v=>v.site==="YouTube"&&v.type==="Trailer") || vids.find(v=>v.site==="YouTube");
+  const cast = (credits?.cast||[]).slice(0,12).map(c=>c.name).join(", ");
+  const inList = lsGet("dflixweb_watchlist", []).some(x=>x.id===item.id && (x.media_type||typeOf(x))===type);
+  (d.genres||[]); // (genre names shown via chips in meta below)
+  modal.innerHTML = `
+    <button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button>
+    ${d.backdrop_path?`<img class="hero-img" src="${IMG_BL+d.backdrop_path}" alt="">`:""}
+    <div class="modal-body">
+      <h1>${esc(titleOf(d))}</h1>
+      <div class="meta">★ ${(d.vote_average??0).toFixed(1)}<span>${(d.release_date||d.first_air_date||"").slice(0,4)}</span>${d.runtime?`<span>${d.runtime} min</span>`:""}${d.number_of_seasons?`<span>${d.number_of_seasons} Season${d.number_of_seasons>1?"s":""}</span>`:""}<span>${(d.genres||[]).map(g=>esc(g.name)).join(" · ")}</span></div>
+      <p class="overview">${esc(d.overview||"No overview available.")}</p>
+      <button class="btn btn-play" id="dt-play">▶ Play${type==="tv"?" S1E1":""}</button>
+      <button class="btn btn-info" id="dt-list">${inList?"✓ In My List":"+ My List"}</button>
+      ${trailer?`<iframe class="trailer" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen src="https://www.youtube-nocookie.com/embed/${trailer.key}?autoplay=1&mute=1&controls=1&rel=0"></iframe>`:""}
+      ${cast?`<p class="cast">Cast: ${esc(cast)}</p>`:""}
+      ${(recs?.results||[]).length?`<h3 style="margin-bottom:10px">More Like This</h3><div class="row-scroll">${recs.results.slice(0,12).map(cardHTML).join("")}</div>`:""}
+    </div>`;
+  modal.querySelector("#dt-play").onclick = ()=>{ closeDetail(); play(d, type); };
+  modal.querySelector("#dt-list").onclick = (e)=>{
+    let list = lsGet("dflixweb_watchlist", []);
+    const has = list.some(x=>x.id===item.id && (x.media_type||typeOf(x))===type);
+    list = has ? list.filter(x=>!(x.id===item.id && (x.media_type||typeOf(x))===type))
+               : [{...item, media_type:type}, ...list];
+    lsSet("dflixweb_watchlist", list);
+    e.currentTarget.textContent = has ? "+ My List" : "✓ In My List";
+  };
+}
+function closeDetail(){ document.getElementById("detail-overlay").hidden = true; document.getElementById("detail-modal").innerHTML=""; document.body.style.overflow=""; }
+
+let hlsInstance = null;
+function play(item, type){
+  const minimal = {id:item.id, media_type:type, title:item.title, name:item.name, number_of_seasons:item.number_of_seasons};
+  const hist = [minimal, ...lsGet("dflixweb_history", []).filter(x=>!(x.id===item.id&&(x.media_type||typeOf(x))===type))].slice(0,10);
+  lsSet("dflixweb_history", hist);
+  renderPlayerEmbed(minimal, type, localStorage.getItem("dflixweb_server")||"server1", 1, 1);
+}
+function playerShell(title, controlsHTML){
+  const ov = document.getElementById("player-overlay");
+  ov.hidden = false; document.body.style.overflow = "hidden";
+  ov.innerHTML = `<div><div class="player-head"><span class="ttl">${esc(title)}</span>${controlsHTML}<button class="btn btn-red" id="pl-close">Close</button></div><div id="pl-body"></div></div>`;
+  ov.querySelector("#pl-close").onclick = closePlayer;
+  return ov.querySelector("#pl-body");
+}
+function renderPlayerEmbed(item, type, server, season, episode){
+  document.getElementById("detail-overlay").hidden = true;
+  const controls = `<select id="pl-server">${Object.entries(PROVIDERS).map(([k,v])=>`<option value="${k}" ${k===server?"selected":""}>${v.label}</option>`).join("")}</select>` +
+    (type==="tv" ? `<select id="pl-season">${Array.from({length:item.number_of_seasons||5},(_,i)=>i+1).map(n=>`<option ${n===season?"selected":""} value="${n}">Season ${n}</option>`).join("")}</select><input id="pl-ep" type="number" min="1" value="${episode}" style="width:70px" aria-label="Episode">` : "");
+  const body = playerShell(titleOf(item), controls);
+  const url = type==="tv" ? PROVIDERS[server].tv(item.id, season, episode) : PROVIDERS[server].movie(item.id);
+  body.innerHTML = `<iframe class="player-frame" title="Player" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="origin" src="${url}"></iframe>`;
+  const ov = document.getElementById("player-overlay");
+  ov.querySelector("#pl-server").onchange = e=>{ localStorage.setItem("dflixweb_server", e.target.value); renderPlayerEmbed(item, type, e.target.value, season, episode); };
+  const sEl = ov.querySelector("#pl-season"), eEl = ov.querySelector("#pl-ep");
+  if (sEl) sEl.onchange = ()=>renderPlayerEmbed(item, type, server, +sEl.value, +eEl.value);
+  if (eEl) eEl.onchange = ()=>renderPlayerEmbed(item, type, server, season, Math.max(1,+eEl.value||1));
+}
+function playChannel(ch){
+  const body = playerShell(ch.name, "");
+  body.innerHTML = `<video class="player-video" controls playsinline autoplay></video>`;
+  const video = body.querySelector("video");
+  if (window.Hls && Hls.isSupported()){
+    hlsInstance = new Hls(); hlsInstance.loadSource(ch.url); hlsInstance.attachMedia(video);
+  } else { video.src = ch.url; }
+  video.play?.().catch(()=>{});
+}
+function closePlayer(){
+  if (hlsInstance){ hlsInstance.destroy(); hlsInstance = null; }
+  const ov = document.getElementById("player-overlay");
+  ov.hidden = true; ov.innerHTML = ""; document.body.style.overflow = "";
+}
+
+/* ---------- search ---------- */
+const searchEl = document.getElementById("search"), suggestEl = document.getElementById("suggest");
+let searchTimer = null;
+searchEl.addEventListener("input", ()=>{
+  clearTimeout(searchTimer);
+  const q = searchEl.value.trim();
+  if (q.length < 2){ suggestEl.hidden = true; return; }
+  searchTimer = setTimeout(async ()=>{
+    const d = await tmdb("/search/multi", {query:q});
+    const items = (d?.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv").slice(0,6);
+    items.forEach(reg);
+    suggestEl.innerHTML = items.map(x=>`<button data-open="${x.media_type}:${x.id}"><img src="${x.poster_path?IMG_P+x.poster_path:""}" alt=""><span>${esc(titleOf(x))}<br><small style="color:#b3b3b3">${x.media_type.toUpperCase()} · ${(x.release_date||x.first_air_date||"").slice(0,4)}</small></span></button>`).join("");
+    suggestEl.hidden = !items.length;
+  }, 300);
+});
+searchEl.addEventListener("keydown", async e=>{
+  if (e.key !== "Enter" || searchEl.value.trim().length < 2) return;
+  suggestEl.hidden = true;
+  const d = await tmdb("/search/multi", {query:searchEl.value.trim()});
+  const items = (d?.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv");
+  tab = "search"; setActiveNav(); showGrid(`Results for “${searchEl.value.trim()}”`, items);
+});
+document.addEventListener("click", e=>{
+  if (!e.target.closest(".searchbox")) suggestEl.hidden = true;
+});
+
+/* ---------- global clicks ---------- */
+document.addEventListener("click", async e=>{
+  const openBtn = e.target.closest("[data-open]");
+  if (openBtn){
+    suggestEl.hidden = true;
+    const [type, id] = openBtn.dataset.open.split(":");
+    const item = cache.get(type+":"+id);
+    if (item) openDetail(item, type);
+    return;
+  }
+  const genreBtn = e.target.closest("[data-genre]");
+  if (genreBtn){
+    const [type, gid, name] = genreBtn.dataset.genre.split(/:(.*)/s).filter(Boolean).length===3 ? genreBtn.dataset.genre.split(":") : [];
+    const parts = genreBtn.dataset.genre.split(":");
+    const gname = parts.slice(2).join(":");
+    const d = await tmdb(`/discover/${parts[0]}`, {with_genres:parts[1], sort_by:"popularity.desc"});
+    showGrid(`${gname} ${parts[0]==="movie"?"Movies":"TV Shows"}`, d?.results||[]);
+    return;
+  }
+  const chBtn = e.target.closest("[data-channel]");
+  if (chBtn){ playChannel(iptvChannels[+chBtn.dataset.channel]); return; }
+  const fBtn = e.target.closest("[data-iptv-filter]");
+  if (fBtn){ renderIptv(fBtn.dataset.iptvFilter); return; }
+  const navBtn = e.target.closest("[data-tab]");
+  if (navBtn){ loadTab(navBtn.dataset.tab); return; }
+});
+document.getElementById("detail-overlay").addEventListener("click", e=>{ if(e.target.id==="detail-overlay") closeDetail(); });
+
+/* ---------- hero ---------- */
+let heroItems = [], heroIdx = 0;
+async function loadHero(){
+  const d = await tmdb("/trending/all/week");
+  heroItems = (d?.results||[]).filter(x=>x.backdrop_path).slice(0,8);
+  heroItems.forEach(reg);
+  if (!heroItems.length) return;
+  const show = ()=>{
+    const h = heroItems[heroIdx];
+    document.getElementById("hero").style.backgroundImage = `url(${IMG_BL+h.backdrop_path})`;
+    document.getElementById("hero-title").textContent = titleOf(h);
+    document.getElementById("hero-desc").textContent = h.overview || "";
+    document.getElementById("hero-play").onclick = ()=>play(h, typeOf(h));
+    document.getElementById("hero-info").onclick = ()=>openDetail(h, typeOf(h));
+  };
+  show();
+  setInterval(()=>{ heroIdx = (heroIdx+1)%heroItems.length; show(); }, 7000);
+}
+
+/* ---------- init ---------- */
+document.getElementById("nav").innerHTML = NAV.map(([k,l])=>`<button data-tab="${k}">${l}</button>`).join("");
+loadHero();
+loadTab("home");
 </script>
 </body>
 </html>

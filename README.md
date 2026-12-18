@@ -1,6 +1,6 @@
 # DFLIX TV
 
-🌐 **Website:** https://ruhul0.github.io/dflix-mod/ · **Releases:** https://github.com/ruhul0/dflix-mod/releases
+🌐 **Watch online (GitHub Pages):** https://ruhul0.github.io/dflix-mod/ — browse movies/series/Live TV in the browser · **Releases:** https://github.com/ruhul0/dflix-mod/releases
 
 A Netflix-style Android TV and phone client for [dflix.live](https://dflix.live): browse, search and stream the library, with subtitles found online and the phone working as a remote.
 
