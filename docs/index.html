@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFLIX TV — Movies &amp; Series for Android TV and Phone</title>
+<meta name="description" content="DFLIX TV is a Netflix-style Android TV and phone client: browse, search and stream your library, with a merged TMDB (BDFLIX) catalog, subtitles, phone-as-remote casting, and self-updates from GitHub Releases.">
+<style>
+  :root{ --red:#e50914; --bg:#0b0b0b; --panel:#161616; --line:#262626; --text:#f5f5f5; --muted:#a3a3a3; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:10;background:#000000d9;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:18px;padding:14px 0}
+  .logo{color:var(--red);font-weight:800;font-size:24px;letter-spacing:1px;text-decoration:none}
+  .bar nav{margin-left:auto;display:flex;gap:18px;align-items:center}
+  .bar nav a{color:#ddd;text-decoration:none;font-size:14px}
+  .bar nav a:hover{color:#fff}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;border-radius:8px;padding:12px 22px;font-size:15px}
+  .btn:hover{background:#f6121d}
+  .btn.ghost{background:#2a2a2a}
+  .btn.ghost:hover{background:#3a3a3a}
+  .hero{padding:84px 0 64px;text-align:center;background:radial-gradient(ellipse 70% 90% at 50% 0%,#4a0d0d 0%,var(--bg) 65%)}
+  .hero h1{font-size:clamp(34px,6vw,58px);line-height:1.08;margin-bottom:16px}
+  .hero h1 span{color:var(--red)}
+  .hero p{color:#d4d4d4;max-width:680px;margin:0 auto 14px;font-size:17px}
+  .ver{color:var(--muted);font-size:13px;margin-bottom:26px}
+  .ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  section{padding:52px 0}
+  h2{font-size:28px;margin-bottom:8px}
+  .sub{color:var(--muted);margin-bottom:26px;max-width:720px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .card h3{font-size:16px;margin-bottom:6px}
+  .card p{color:var(--muted);font-size:14px}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:14px 16px;text-align:left;font-size:14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  th{background:#1d1d1d}
+  .chip{display:inline-block;color:#fff;font-weight:800;font-size:11px;letter-spacing:.5px;border-radius:4px;padding:3px 8px;white-space:nowrap}
+  .chip.dflix{background:var(--red)}
+  .chip.bdflix{background:#111;border:1px solid #555}
+  ol.steps{counter-reset:s;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  ol.steps li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;font-size:14px;color:#ddd}
+  ol.steps li::before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;margin-bottom:10px}
+  code{background:#222;border-radius:5px;padding:2px 7px;font-size:13px;color:#ffd7d7;word-break:break-all}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:13px}
+  footer a{color:#ddd}
+  @media (prefers-reduced-motion:no-preference){ .hero h1{animation:rise .6s ease both} @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}} }
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="logo" href="https://ruhul0.github.io/dflix-mod/">DFLIX&nbsp;TV</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#sources">Sources</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/ruhul0/dflix-mod">GitHub</a>
+    <a class="btn" style="padding:9px 16px" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">Download APK</a>
+  </nav>
+</div></header>
+
+<main>
+  <div class="hero"><div class="wrap">
+    <h1>Your movies. Your TV.<br><span>One app.</span></h1>
+    <p>A Netflix-style client for Android TV and phones — browse, search and stream your library with subtitles, Continue Watching, and your phone as a remote. Now with a merged TMDB catalog for thousands more movies &amp; series.</p>
+    <p class="ver" id="version">Latest release: v1.0.33</p>
+    <div class="ctas">
+      <a class="btn" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">⬇ Download latest APK</a>
+      <a class="btn ghost" href="https://github.com/ruhul0/dflix-mod/releases">All releases</a>
+    </div>
+  </div></div>
+
+  <section id="features"><div class="wrap">
+    <h2>Features</h2>
+    <p class="sub">Built for the big screen and the phone in your pocket — D-pad, touch, voice, and remote control between them.</p>
+    <div class="grid">
+      <div class="card"><h3>🎬 Netflix-style home</h3><p>Billboard, Top 10, Continue Watching, My List synced between phone and TV, and cover-flow rows that load instantly from cache.</p></div>
+      <div class="card"><h3>🔎 Search &amp; Ask AI</h3><p>Text, voice and remote search with recent searches, plus optional AI picks (“space movies like Interstellar”) via OpenRouter — every pick resolves to a playable title.</p></div>
+      <div class="card"><h3>▶ Real file playback</h3><p>ExoPlayer plays original MKV/MP4 with an FFmpeg decoder for AC3/E-AC3/DTS/TrueHD, automatic English subtitles (embedded or online), audio-track panel, sleep timer, next-episode card and picture-in-picture.</p></div>
+      <div class="card"><h3>📱 Phone as remote</h3><p>“Play on TV” finds DFLIX TVs on the same Wi-Fi — send a title at your position, then pause, seek and stop from the phone. No setup.</p></div>
+      <div class="card"><h3>🌐 BDFLIX catalog merged in</h3><p>Thousands more movies and series from TMDB appear on Home and Search, with seasons/episodes and an embed player (Server 1–4). Add a free TMDB key in Settings to enable.</p></div>
+      <div class="card"><h3>🔄 Self-updating</h3><p>The sideload build checks GitHub Releases on launch and offers the newest version — no manual APK hunting.</p></div>
+    </div>
+  </div></section>
+
+  <section id="sources"><div class="wrap">
+    <h2>Two sources, labeled on every poster</h2>
+    <p class="sub">Every card carries a corner chip so you always know where a title lives — and what will play on your current connection.</p>
+    <table>
+      <tr><th>Label</th><th>Source</th><th>Availability</th></tr>
+      <tr><td><span class="chip dflix">DFLIX</span></td><td>Your home library files, served from your own Wi-Fi file server</td><td>Home Wi-Fi only. Off that network these titles are hidden automatically.</td></tr>
+      <tr><td><span class="chip bdflix">BDFLIX</span></td><td>TMDB catalog (metadata &amp; posters) with embed-server streaming</td><td>Any internet connection.</td></tr>
+    </table>
+  </div></section>
+
+  <section id="install"><div class="wrap">
+    <h2>Install on a TV (no adb)</h2>
+    <p class="sub">Latest APK, always this address:</p>
+    <p style="margin-bottom:22px"><code>https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk</code></p>
+    <ol class="steps">
+      <li>Install the free <b>Downloader</b> app (Play Store / Amazon Appstore) and enter the URL above — or copy the APK onto a USB stick and open it with a file manager.</li>
+      <li>Allow <b>“Install unknown apps”</b> for Downloader (or your file manager) when prompted.</li>
+      <li>Install, launch, and enjoy. Future versions will offer themselves inside the app.</li>
+    </ol>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  DFLIX TV · Source on <a href="https://github.com/ruhul0/dflix-mod">GitHub</a> · Releases on <a href="https://github.com/ruhul0/dflix-mod/releases">GitHub Releases</a><br>
+  Metadata &amp; posters via TMDB. This product uses the TMDB API but is not endorsed by TMDB.
+</div></footer>
+
+<script>
+  // Show the real latest version when the GitHub API cooperates; static text is the fallback.
+  fetch("https://api.github.com/repos/ruhul0/dflix-mod/releases/latest", {headers: {"Accept": "application/vnd.github+json"}})
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && d.tag_name) document.getElementById("version").textContent = "Latest release: " + d.tag_name; })
+    .catch(() => {});
+</script>
+</body>
+</html>
