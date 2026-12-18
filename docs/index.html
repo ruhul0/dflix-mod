@@ -464,12 +464,17 @@ function renderPlayerEmbed(item, type, server, season, episode){
     (type==="tv" ? `<select id="pl-season">${Array.from({length:item.number_of_seasons||5},(_,i)=>i+1).map(n=>`<option ${n===season?"selected":""} value="${n}">Season ${n}</option>`).join("")}</select><input id="pl-ep" type="number" min="1" value="${episode}" style="width:70px" aria-label="Episode">` : "");
   const body = playerShell(titleOf(item), controls);
   const url = type==="tv" ? PROVIDERS[server].tv(item.id, season, episode) : PROVIDERS[server].movie(item.id);
-  body.innerHTML = `<div style="padding:8px 16px;background:#1c1c1c;color:#ffb9b9;font-size:13px">Video showing “verification failed” or blank? Tap ⟳ Reload, or switch server above (2, 3, 4).</div><iframe class="player-frame" title="Player" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="origin" src="${url}"></iframe>`;
+  body.innerHTML = `<div style="padding:8px 16px;background:#1c1c1c;color:#ffb9b9;font-size:13px">Blank / “verification failed” / “media not found”? Tap ⟳ Reload, or Next Server (titles are often only carried by one provider).</div><iframe class="player-frame" title="Player" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="origin" src="${url}"></iframe>`;
   const ov0 = document.getElementById("player-overlay");
   const reloadBtn = document.createElement("button");
   reloadBtn.className = "btn btn-info"; reloadBtn.id = "pl-reload"; reloadBtn.textContent = "⟳ Reload";
   reloadBtn.onclick = ()=>renderPlayerEmbed(item, type, server, season, episode);
   ov0.querySelector(".player-head").insertBefore(reloadBtn, ov0.querySelector("#pl-close"));
+  const order = Object.keys(PROVIDERS);
+  const nextBtn = document.createElement("button");
+  nextBtn.className = "btn btn-info"; nextBtn.id = "pl-next"; nextBtn.textContent = "Next Server ▸";
+  nextBtn.onclick = ()=>renderPlayerEmbed(item, type, order[(order.indexOf(server)+1)%order.length], season, episode);
+  ov0.querySelector(".player-head").insertBefore(nextBtn, ov0.querySelector("#pl-close"));
   const ov = document.getElementById("player-overlay");
   ov.querySelector("#pl-server").onchange = e=>{ localStorage.setItem("dflixweb_server", e.target.value); renderPlayerEmbed(item, type, e.target.value, season, episode); };
   const sEl = ov.querySelector("#pl-season"), eEl = ov.querySelector("#pl-ep");
