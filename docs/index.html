@@ -70,6 +70,10 @@
   .ch-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px}
   .ch-card img{width:84px;height:84px;object-fit:contain;border-radius:10px;background:#ffffff14;padding:6px}
   .live-badge{position:absolute;top:8px;left:8px;background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:4px;padding:2px 7px;letter-spacing:.5px}
+  .src-chip{position:absolute;top:8px;left:8px;z-index:2;color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;border-radius:4px;padding:3px 8px}
+  .src-chip.dflix{background:var(--red)}
+  .src-chip.bdflix{background:#111;border:1px solid #666}
+  .dflix-note{margin:76px 4vw 0;padding:10px 14px;border:1px solid #5a2b2b;background:#2a1215;border-radius:8px;color:#ffb9b9;font-size:13px}
   .foot{padding:26px 4vw 40px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
   .foot a{color:#ddd}
   @media (max-width:720px){ .searchbox input{width:120px} .dl{display:none} }
@@ -87,6 +91,8 @@
   </div>
   <a class="dl" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">⬇ Get the App</a>
 </header>
+
+<div id="dflix-note" class="dflix-note" hidden>⚠️ DFLIX library unreachable on this connection (home Wi-Fi only) — showing BDFLIX titles only.</div>
 
 <section class="hero" id="hero" hidden>
   <div class="hero-body">
@@ -117,6 +123,7 @@ const KEY = atob("MDc2YzViYmNkMmNmM2VjNjkyOWEzZGJhODAwZjE1ZTQ=");
 const TMDB = "https://api.themoviedb.org/3";
 const IMG_P = "https://image.tmdb.org/t/p/w500", IMG_B = "https://image.tmdb.org/t/p/w780", IMG_BL = "https://image.tmdb.org/t/p/w1280";
 const M3U_URL = "https://raw.githubusercontent.com/abusaeeidx/Mrgify-BDIX-IPTV/main/playlist.m3u";
+const DFLIX = "https://dflix.live";
 
 const PROVIDERS = {
   server1:{label:"Server 1", movie:id=>`https://vidsrc.me/embed/movie?tmdb=${id}`, tv:(id,s,e)=>`https://vidsrc.me/embed/tv?tmdb=${id}&season=${s}&episode=${e}`},
@@ -162,13 +169,85 @@ async function tmdb(path, params={}){
     catch(e){ if(a===2) return null; await new Promise(r=>setTimeout(r,350*(a+1))); }
   }
 }
-function reg(item){ const t=item.media_type||typeOf(item); cache.set(t+":"+item.id, {...item, media_type:t}); return item; }
+/* ---------- DFLIX (dflix.live) source ----------
+   Direct browser fetches: work when dflix.live sends CORS headers for this
+   origin and the visitor is on a network that can reach it (home Wi-Fi).
+   Any failure just hides DFLIX sections — BDFLIX/TMDB always works. */
+async function dflixFetch(path, rsc=false){
+  const ctl = new AbortController();
+  const to = setTimeout(()=>ctl.abort(), 7000);
+  try{
+    const r = await fetch(DFLIX+path, {headers: rsc?{"RSC":"1"}:{}, signal:ctl.signal, cache:"no-store"});
+    if (!r.ok) throw new Error(r.status);
+    return await r.text();
+  } finally { clearTimeout(to); }
+}
+function balanced(text, start, open, close){
+  let depth = 0, instr = false, esc2 = false;
+  for (let j=start; j<text.length; j++){
+    const c = text[j];
+    if (instr){ if (esc2) esc2=false; else if (c==="\\") esc2=true; else if (c==='"') instr=false; }
+    else if (c==='"') instr = true;
+    else if (c===open) depth++;
+    else if (c===close){ depth--; if (!depth) return text.slice(start, j+1); }
+  }
+  return null;
+}
+function parseDflixRows(text){
+  const rows = []; const re = /"label":"([^"]+)","titles":(?=\[)/g; let m;
+  while ((m = re.exec(text))){
+    const arrStart = text.indexOf("[", m.index + m[0].length - 1);
+    const arr = arrStart>=0 ? balanced(text, arrStart, "[", "]") : null;
+    if (!arr) continue;
+    try{ const items = JSON.parse(arr); if (items.length) rows.push({title:"DFLIX · "+m[1], items: items.map(normalizeDflix)}); }catch(e){}
+  }
+  return rows;
+}
+function parseDflixDetails(text, id){
+  const i = text.indexOf(`{"id":${id},"kind":`);
+  if (i < 0) return null;
+  const obj = balanced(text, i, "{", "}");
+  try{ return obj ? JSON.parse(obj) : null; }catch(e){ return null; }
+}
+function normalizeDflix(it){
+  return {...it, _source:"dflix", media_type: it.kind || "movie",
+    title: it.title || it.name,
+    release_date: it.year ? String(it.year) : it.release_date,
+    vote_average: it.rating ?? it.vote_average ?? 0,
+    poster_path: it.posterPath ? DFLIX+"/api/image/poster"+it.posterPath : it.poster_path,
+    backdrop_path: it.backdropPath ? DFLIX+"/api/image/backdrop"+it.backdropPath : it.backdrop_path};
+}
+let dflixHomePromise = null;
+function loadDflixHomeOnce(){
+  if (!dflixHomePromise){
+    dflixHomePromise = (async ()=>{
+      try{ return parseDflixRows(await dflixFetch("/", true)); }
+      catch(e){ return null; }
+    })();
+  }
+  return dflixHomePromise;
+}
+async function loadDflixBrowse(kind, anime){
+  try{
+    const q = `/api/browse?kind=${kind}&page=1&sort=added&order=desc${anime?"&anime=1":""}`;
+    const d = JSON.parse(await dflixFetch(q));
+    return (d.items||[]).map(normalizeDflix);
+  }catch(e){ return []; }
+}
+function reg(item, source){
+  const t = item.media_type || item.kind || typeOf(item);
+  const src = source || item._source || "bdflix";
+  const obj = {...item, media_type:t, kind:t, _source:src};
+  cache.set(src+":"+t+":"+item.id, obj);
+  return obj;
+}
+const imgUrl = (p, base) => !p ? "" : p.startsWith("http") ? p : base + p;
 function cardHTML(item){
-  reg(item);
-  const t = item.media_type || typeOf(item);
-  const src = item.backdrop_path ? IMG_B+item.backdrop_path : item.poster_path ? IMG_P+item.poster_path : "https://placehold.co/480x270/181818/E50914?text=DFLIX";
-  const yr = (item.release_date||item.first_air_date||"").slice(0,4);
-  return `<button class="card" data-open="${t}:${item.id}"><img src="${src}" alt="${esc(titleOf(item))}" loading="lazy" onerror="this.src='https://placehold.co/480x270/181818/E50914?text=DFLIX'"><div class="card-meta"><div class="t">${esc(titleOf(item))}</div><div class="y">${yr} · ★ ${(item.vote_average??0).toFixed(1)}</div></div></button>`;
+  const it = reg(item);
+  const src = it.backdrop_path ? imgUrl(it.backdrop_path, IMG_B) : it.poster_path ? imgUrl(it.poster_path, IMG_P) : "https://placehold.co/480x270/181818/E50914?text=DFLIX";
+  const yr = (it.release_date||it.first_air_date||"").slice(0,4);
+  const chip = `<span class="src-chip ${it._source==="dflix"?"dflix":"bdflix"}">${it._source==="dflix"?"DFLIX":"BDFLIX"}</span>`;
+  return `<button class="card" data-open="${it._source}:${it.media_type}:${it.id}">${chip}<img src="${src}" alt="${esc(titleOf(it))}" loading="lazy" onerror="this.src='https://placehold.co/480x270/181818/E50914?text=DFLIX'"><div class="card-meta"><div class="t">${esc(titleOf(it))}</div><div class="y">${yr} · ★ ${(it.vote_average??0).toFixed(1)}</div></div></button>`;
 }
 function rowsHTML(rows){
   return rows.filter(r=>r.items.length).map(r=>`<section class="row-wrap"><h2>${esc(r.title)}</h2><div class="row-scroll">${r.items.map(cardHTML).join("")}</div></section>`).join("");
@@ -214,6 +293,20 @@ async function loadTab(t){
     return {title, items:(d?.results||[]).filter(x=>x.poster_path||x.backdrop_path)};
   }));
   main.innerHTML = head + (rowsHTML(data) || `<p class="empty">Could not load titles. Check your connection and refresh.</p>`);
+  // DFLIX rows load alongside (best-effort): prepended when reachable, hidden when not.
+  if (t === "home"){
+    loadDflixHomeOnce().then(drows=>{
+      const note = document.getElementById("dflix-note");
+      if (tab !== "home") return;
+      if (drows && drows.length){ main.innerHTML = rowsHTML(drows) + main.innerHTML; note.hidden = true; }
+      else note.hidden = false;
+    });
+  } else if (["movies","shows","anime"].includes(t)){
+    loadDflixBrowse(t==="movies"?"movie":t==="shows"?"tv":"all", t==="anime").then(items=>{
+      if (tab !== t || !items.length) return;
+      main.innerHTML = rowsHTML([{title:`DFLIX · ${t==="anime"?"Anime":t==="movies"?"Movies":"TV Shows"}`, items}]) + main.innerHTML;
+    });
+  }
 }
 
 async function loadCategories(){
@@ -298,6 +391,55 @@ async function openDetail(item, type){
 }
 function closeDetail(){ document.getElementById("detail-overlay").hidden = true; document.getElementById("detail-modal").innerHTML=""; document.body.style.overflow=""; }
 
+async function openDflixDetail(item){
+  const ov = document.getElementById("detail-overlay"), modal = document.getElementById("detail-modal");
+  ov.hidden = false;
+  modal.innerHTML = `<button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button><div class="modal-body"><p class="empty">Loading…</p></div>`;
+  document.body.style.overflow = "hidden";
+  let text;
+  try{ text = await dflixFetch(`/title/${item.id}`, true); }
+  catch(e){
+    modal.innerHTML = `<button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button><div class="modal-body"><p class="empty">DFLIX is unreachable on this connection.<br>DFLIX titles only play on your home Wi-Fi — BDFLIX titles work anywhere.</p></div>`;
+    return;
+  }
+  const d = parseDflixDetails(text, item.id);
+  if (!d){ modal.innerHTML = `<button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button><div class="modal-body"><p class="empty">Could not load this title.</p></div>`; return; }
+  let genres = []; try{ genres = JSON.parse(d.genres || "[]"); }catch(e){}
+  const files = d.files || [];
+  const seasons = [...new Set(files.map(f=>f.season))].sort((a,b)=>(a??0)-(b??0));
+  const inList = lsGet("dflixweb_watchlist", []).some(x=>x.id===item.id && x._source==="dflix");
+  const recRows = parseDflixRows(text).filter(r=>r.items.some(i=>i.id!==item.id))
+    .map(r=>({title:r.title, items:r.items.filter(i=>i.id!==item.id)}));
+  const epButton = f => `<button class="btn btn-info" data-dflix-play="${f.id}" data-dflix-label="${esc(f.episodeCode || f.episodeTitle || d.title)}" style="margin:4px">${esc(f.episodeCode ? f.episodeCode+" " : "")}${esc(f.episodeTitle || "")}</button>`;
+  const firstFile = files[0];
+  modal.innerHTML = `
+    <button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button>
+    ${d.backdropPath?`<img class="hero-img" src="${DFLIX}/api/image/backdrop${d.backdropPath}" alt="">`:""}
+    <div class="modal-body">
+      <h1>${esc(d.title)} <span class="src-chip dflix" style="position:static;vertical-align:middle">DFLIX</span></h1>
+      <div class="meta">★ ${(d.rating??0).toFixed(1)}<span>${d.year||""}</span>${d.runtime?`<span>${d.runtime} min</span>`:""}${d.certification?`<span>${esc(d.certification)}</span>`:""}<span>${genres.map(esc).join(" · ")}</span></div>
+      <p class="overview">${esc(d.overview||"")}</p>
+      ${firstFile?`<button class="btn btn-play" data-dflix-play="${firstFile.id}" data-dflix-label="${esc(d.title)}">▶ Play</button>`:""}
+      <button class="btn btn-info" id="dtf-list">${inList?"✓ In My List":"+ My List"}</button>
+      ${d.trailerKey?`<iframe class="trailer" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen src="https://www.youtube-nocookie.com/embed/${d.trailerKey}?autoplay=1&mute=1&controls=1&rel=0"></iframe>`:""}
+      ${d.isShow || seasons.some(s=>s!=null) || files.some(f=>f.episode!=null) ? `<h3 style="margin:16px 0 8px">Episodes</h3>` + seasons.map(s=>`<div style="margin-bottom:10px"><div style="color:#b3b3b3;font-size:13px;margin-bottom:6px">${s==null?"":("Season "+s)}</div>${files.filter(f=>f.season===s).map(epButton).join("")}</div>`).join("") : ""}
+      ${recRows.map(r=>`<h3 style="margin:16px 0 8px">${esc(r.title)}</h3><div class="row-scroll">${r.items.map(cardHTML).join("")}</div>`).join("")}
+    </div>`;
+  modal.querySelector("#dtf-list").onclick = e=>{
+    let list = lsGet("dflixweb_watchlist", []);
+    const has = list.some(x=>x.id===item.id && x._source==="dflix");
+    list = has ? list.filter(x=>!(x.id===item.id && x._source==="dflix"))
+               : [{...normalizeDflix(d), _source:"dflix"}, ...list];
+    lsSet("dflixweb_watchlist", list);
+    e.currentTarget.textContent = has ? "+ My List" : "✓ In My List";
+  };
+}
+function playDflixFile(fileId, label){
+  closeDetail();
+  const body = playerShell(label, "");
+  body.innerHTML = `<video class="player-video" controls playsinline autoplay src="${DFLIX}/api/stream/${fileId}"></video><p style="padding:10px 16px;color:#b3b3b3;font-size:13px">DFLIX file stream from your home server. If this title does not start in a browser (MKV/HEVC), use the Android app.</p>`;
+}
+
 let hlsInstance = null;
 function play(item, type){
   const minimal = {id:item.id, media_type:type, title:item.title, name:item.name, number_of_seasons:item.number_of_seasons};
@@ -348,19 +490,29 @@ searchEl.addEventListener("input", ()=>{
   const q = searchEl.value.trim();
   if (q.length < 2){ suggestEl.hidden = true; return; }
   searchTimer = setTimeout(async ()=>{
-    const d = await tmdb("/search/multi", {query:q});
-    const items = (d?.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv").slice(0,6);
-    items.forEach(reg);
-    suggestEl.innerHTML = items.map(x=>`<button data-open="${x.media_type}:${x.id}"><img src="${x.poster_path?IMG_P+x.poster_path:""}" alt=""><span>${esc(titleOf(x))}<br><small style="color:#b3b3b3">${x.media_type.toUpperCase()} · ${(x.release_date||x.first_air_date||"").slice(0,4)}</small></span></button>`).join("");
-    suggestEl.hidden = !items.length;
+    const [d, dflixItems] = await Promise.all([
+      tmdb("/search/multi", {query:q}),
+      dflixFetch(`/api/search?q=${encodeURIComponent(q)}&limit=6`).then(t=>JSON.parse(t).results||[]).catch(()=>[]),
+    ]);
+    const tmItems = (d?.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv").slice(0,6);
+    tmItems.forEach(x=>reg(x,"bdflix"));
+    const dfItems = dflixItems.map(it=>reg(normalizeDflix(it),"dflix"));
+    const sugBtn = (x, source) => `<button data-open="${source}:${x.media_type}:${x.id}"><img src="${imgUrl(x.poster_path, IMG_P)}" alt=""><span><b style="color:${source==="dflix"?"#ff5a5a":"#fff"}">${source==="dflix"?"DFLIX":"BDFLIX"}</b> ${esc(titleOf(x))}<br><small style="color:#b3b3b3">${x.media_type.toUpperCase()} · ${(x.release_date||x.first_air_date||x.year||"").toString().slice(0,4)}</small></span></button>`;
+    suggestEl.innerHTML = [...dfItems.map(x=>sugBtn(x,"dflix")), ...tmItems.map(x=>sugBtn(x,"bdflix"))].join("");
+    suggestEl.hidden = !dfItems.length && !tmItems.length;
   }, 300);
 });
 searchEl.addEventListener("keydown", async e=>{
   if (e.key !== "Enter" || searchEl.value.trim().length < 2) return;
   suggestEl.hidden = true;
-  const d = await tmdb("/search/multi", {query:searchEl.value.trim()});
-  const items = (d?.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv");
-  tab = "search"; setActiveNav(); showGrid(`Results for “${searchEl.value.trim()}”`, items);
+  const q = searchEl.value.trim();
+  const [d, dflixRes] = await Promise.all([
+    tmdb("/search/multi", {query:q}),
+    dflixFetch(`/api/search?q=${encodeURIComponent(q)}&limit=20`).then(t=>JSON.parse(t).results||[]).catch(()=>[]),
+  ]);
+  const tmItems = (d?.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv");
+  const items = [...dflixRes.map(it=>normalizeDflix(it)), ...tmItems];
+  tab = "search"; setActiveNav(); showGrid(`Results for “${q}”`, items);
 });
 document.addEventListener("click", e=>{
   if (!e.target.closest(".searchbox")) suggestEl.hidden = true;
@@ -371,11 +523,13 @@ document.addEventListener("click", async e=>{
   const openBtn = e.target.closest("[data-open]");
   if (openBtn){
     suggestEl.hidden = true;
-    const [type, id] = openBtn.dataset.open.split(":");
-    const item = cache.get(type+":"+id);
-    if (item) openDetail(item, type);
+    const [source, type, id] = openBtn.dataset.open.split(":");
+    const item = cache.get(source+":"+type+":"+id);
+    if (item) source === "dflix" ? openDflixDetail(item) : openDetail(item, type);
     return;
   }
+  const dflixPlayBtn = e.target.closest("[data-dflix-play]");
+  if (dflixPlayBtn){ playDflixFile(+dflixPlayBtn.dataset.dflixPlay, dflixPlayBtn.dataset.dflixLabel || "DFLIX"); return; }
   const genreBtn = e.target.closest("[data-genre]");
   if (genreBtn){
     const [type, gid, name] = genreBtn.dataset.genre.split(/:(.*)/s).filter(Boolean).length===3 ? genreBtn.dataset.genre.split(":") : [];
