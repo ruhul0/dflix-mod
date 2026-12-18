@@ -71,20 +71,39 @@ object Updater {
         return "Update ${update.release.tag_name} available"
     }
 
+    /**
+     * Finds the latest release without the GitHub REST API: unauthenticated API calls are
+     * limited to 60/hour per IP, which TVs behind one router (or CGNAT) exhaust quickly —
+     * that surfaced as "GitHub HTTP 403". The web redirect has no such limit:
+     * HEAD /releases/latest lands on /releases/tag/v1.0.N, and the APK is always at the
+     * fixed /releases/latest/download/dflix-tv.apk URL. Trade-off: no release-notes body.
+     */
     private suspend fun findUpdate(): Update? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
-            .header("Accept", "application/vnd.github+json")
+            .url("https://github.com/${BuildConfig.UPDATE_REPO}/releases/latest")
+            .head()
             .build()
-        val release = DflixApp.http.newCall(request).execute().use { response ->
+        val tag = DflixApp.http.newCall(request).execute().use { response ->
             if (response.code == 404) return@withContext null // no releases yet
             if (!response.isSuccessful) throw IOException("GitHub HTTP ${response.code}")
-            DflixApi.json.decodeFromString<Release>(response.body.string())
-        }
-        val code = Regex("""(\d+)$""").find(release.tag_name)?.groupValues?.get(1)?.toIntOrNull() ?: return@withContext null
-        val apk = release.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@withContext null
+            tagFromPath(response.request.url.encodedPath)
+        } ?: return@withContext null
+        val code = versionCodeFromTag(tag) ?: return@withContext null
+        val apk = Asset(
+            name = "dflix-tv.apk",
+            browser_download_url = "https://github.com/${BuildConfig.UPDATE_REPO}/releases/latest/download/dflix-tv.apk",
+            size = 0,
+        )
+        val release = Release(tag_name = tag, name = tag, body = null, assets = listOf(apk))
         if (code > BuildConfig.VERSION_CODE) Update(code, release, apk) else null
     }
+
+    /** "/ruhul0/dflix-mod/releases/tag/v1.0.31" -> "v1.0.31" */
+    internal fun tagFromPath(path: String): String? =
+        path.substringAfter("/tag/", "").takeIf { it.isNotBlank() }?.substringBefore("/")
+
+    internal fun versionCodeFromTag(tag: String?): Int? =
+        tag?.let { Regex("""(\d+)$""").find(it)?.groupValues?.get(1)?.toIntOrNull() }
 
     private fun prompt(activity: Activity, update: Update) {
         if (activity.isFinishing) return

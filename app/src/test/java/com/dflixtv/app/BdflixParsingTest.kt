@@ -3,6 +3,7 @@ package com.dflixtv.app
 import com.dflixtv.app.data.BdflixApi
 import com.dflixtv.app.data.DflixApi
 import com.dflixtv.app.data.EmbedProviders
+import com.dflixtv.app.update.Updater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,6 +55,16 @@ class BdflixParsingTest {
         assertEquals("https://vidsrc.to/embed/tv/1396/2/7", EmbedProviders.url(1, 1396, "tv", 2, 7))
         assertEquals("https://www.2embed.cc/embedtv/1396&s=2&e=7", EmbedProviders.url(2, 1396, "tv", 2, 7))
         assertEquals("https://vidlink.pro/movie/550", EmbedProviders.url(3, 550, "movie", 1, 1))
+    }
+
+    @Test
+    fun updaterParsesTagFromWebRedirect() {
+        assertEquals("v1.0.31", Updater.tagFromPath("/ruhul0/dflix-mod/releases/tag/v1.0.31"))
+        assertEquals("v1.0.31", Updater.tagFromPath("/ruhul0/dflix-mod/releases/tag/v1.0.31/extra"))
+        assertEquals(null, Updater.tagFromPath("/ruhul0/dflix-mod/releases/latest"))
+        assertEquals(31, Updater.versionCodeFromTag("v1.0.31"))
+        assertEquals(null, Updater.versionCodeFromTag("nightly"))
+        assertEquals(null, Updater.versionCodeFromTag(null))
     }
 
     @Test
