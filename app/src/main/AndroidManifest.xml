@@ -58,5 +58,13 @@
             android:supportsPictureInPicture="true"
             android:screenOrientation="sensorLandscape" />
 
+        <!-- WebView embed player for TMDB-sourced (BDFLIX) titles. -->
+        <activity
+            android:name=".player.EmbedPlayerActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:screenOrientation="sensorLandscape" />
+
     </application>
 </manifest>

@@ -30,6 +30,13 @@ android {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
         }
         buildConfigField("String", "OPENROUTER_KEY", "\"${localProps.getProperty("openrouter.key", "")}\"")
+        // TMDB key for the merged BDFLIX catalog: local.properties `tmdb.key` or $TMDB_API_KEY env.
+        // Viewers can also paste their own key in Settings (Store.tmdbApiKey, takes precedence).
+        // A built-in key in a public APK can be extracted by anyone — same caveat as OpenRouter above.
+        buildConfigField(
+            "String", "TMDB_API_KEY",
+            "\"${System.getenv("TMDB_API_KEY")?.ifBlank { null } ?: localProps.getProperty("tmdb.key", "")}\"",
+        )
     }
 
     // A fixed key is required so installed apps accept updates built by CI. CI passes it via

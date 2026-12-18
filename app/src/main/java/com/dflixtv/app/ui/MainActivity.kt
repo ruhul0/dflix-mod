@@ -62,6 +62,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dflixtv.app.data.BrowseFilter
+import com.dflixtv.app.data.TitleSummary
 import com.dflixtv.app.player.PlayerActivity
 import com.dflixtv.app.cast.CastClient
 import com.dflixtv.app.data.SyncState
@@ -160,7 +161,8 @@ class MainActivity : ComponentActivity() {
 
 sealed interface Screen {
     data object Main : Screen
-    data class Details(val titleId: Long) : Screen
+    /** Carries the whole summary so TMDB-sourced (bdflix) titles route to their own details screen. */
+    data class Details(val summary: TitleSummary) : Screen
 }
 
 private enum class Tab(val label: String) {
@@ -172,7 +174,7 @@ private fun App() {
     val backStack = remember { mutableStateListOf<Screen>(Screen.Main) }
     val holder = rememberSaveableStateHolder()
     val focusMemory = remember { FocusMemory() }
-    val open: (Long) -> Unit = {
+    val open: (TitleSummary) -> Unit = {
         focusMemory.push()
         backStack.add(Screen.Details(it))
     }
@@ -190,7 +192,9 @@ private fun App() {
         holder.SaveableStateProvider(current.toString() + backStack.size) {
             when (current) {
                 Screen.Main -> MainScreen(open)
-                is Screen.Details -> DetailsScreen(current.titleId, open)
+                is Screen.Details ->
+                    if (current.summary.source == "bdflix") BdflixDetailsScreen(current.summary, open)
+                    else DetailsScreen(current.summary.id, open)
             }
         }
     }
@@ -201,7 +205,7 @@ private fun App() {
 }
 
 @Composable
-private fun MainScreen(open: (Long) -> Unit) {
+private fun MainScreen(open: (TitleSummary) -> Unit) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val tabs = Tab.entries
     val firstTab = remember { FocusRequester() }
@@ -315,7 +319,7 @@ private fun MainScreen(open: (Long) -> Unit) {
 }
 
 @Composable
-private fun MyListScreen(open: (Long) -> Unit) {
+private fun MyListScreen(open: (TitleSummary) -> Unit) {
     var titles by remember(SyncState.version) { mutableStateOf(DflixApp.store.myList()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { titles = DflixApp.store.myList() }
     if (titles.isEmpty()) {
@@ -329,6 +333,6 @@ private fun MyListScreen(open: (Long) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(titles, key = { it.id }) { t -> PosterCard(t, onClick = { open(t.id) }, width = width) }
+        items(titles, key = { "${it.source}/${it.id}" }) { t -> PosterCard(t, onClick = { open(t) }, width = width) }
     }
 }

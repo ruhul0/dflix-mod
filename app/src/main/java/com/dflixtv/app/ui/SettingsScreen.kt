@@ -48,6 +48,7 @@ fun SettingsScreen() {
     var osKey by remember { mutableStateOf(store.openSubtitlesApiKey) }
     var subdlKey by remember { mutableStateOf(store.subdlApiKey) }
     var aiKey by remember { mutableStateOf(store.openRouterApiKey) }
+    var tmdbKey by remember { mutableStateOf(store.tmdbApiKey) }
     var phoneEntry by remember { mutableStateOf(false) }
     if (phoneEntry) {
         PhoneKeyEntryDialog(onDismiss = {
@@ -56,6 +57,7 @@ fun SettingsScreen() {
             aiKey = store.openRouterApiKey
             osKey = store.openSubtitlesApiKey
             subdlKey = store.subdlApiKey
+            tmdbKey = store.tmdbApiKey
         })
     }
     var autoplay by remember { mutableStateOf(store.autoPlayNext) }
@@ -97,6 +99,14 @@ fun SettingsScreen() {
                     "Add your own free key (openrouter.ai/keys) if the built-in one is busy.",
             )
             KeyField("OpenRouter API key", aiKey) { aiKey = it; store.openRouterApiKey = it }
+        }
+        item {
+            Header(
+                "BDFLIX (TMDB) catalog",
+                "Merges extra movies & series from TMDB into Home and Search, played via embed servers. " +
+                    "Add a free TMDB v3 key (themoviedb.org/settings/api) — without one, only the dflix.live library shows.",
+            )
+            KeyField("TMDB API key", tmdbKey) { tmdbKey = it; store.tmdbApiKey = it }
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {

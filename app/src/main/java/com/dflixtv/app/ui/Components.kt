@@ -319,9 +319,9 @@ fun TitleRow(
             contentPadding = PaddingValues(horizontal = gutter(), vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(if (LocalIsTv.current) 12.dp else 8.dp),
         ) {
-            items(titles, key = { it.id }) { t ->
+            items(titles, key = { "${it.source}/${it.id}" }) { t ->
                 // The same title can sit in several rows, so the row label is part of the focus key.
-                val key = "$label/${t.id}"
+                val key = "$label/${t.source}/${t.id}"
                 if (landscape) LandscapeCard(t, onClick = { onClick(t) }, onFocused = { onFocused(t) }, memoryKey = key)
                 else PosterCard(t, onClick = { onClick(t) }, onFocused = { onFocused(t) }, memoryKey = key)
             }
@@ -346,7 +346,7 @@ fun Top10Row(
             contentPadding = PaddingValues(horizontal = gutter(), vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            itemsIndexed(titles.take(10), key = { _, t -> t.id }) { index, t ->
+            itemsIndexed(titles.take(10), key = { _, t -> "${t.source}/${t.id}" }) { index, t ->
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         "${index + 1}",
@@ -358,7 +358,7 @@ fun Top10Row(
                         ),
                         modifier = Modifier.offset(x = 12.dp, y = if (tv) 40.dp else 28.dp),
                     )
-                    PosterCard(t, onClick = { onClick(t) }, onFocused = { onFocused(t) }, width = posterWidth, memoryKey = "$label/${t.id}")
+                    PosterCard(t, onClick = { onClick(t) }, onFocused = { onFocused(t) }, width = posterWidth, memoryKey = "$label/${t.source}/${t.id}")
                 }
             }
         }

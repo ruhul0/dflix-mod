@@ -18,6 +18,11 @@ class Store(context: Context) {
         get() = prefs.getString("os_key", "") ?: ""
         set(value) = prefs.edit { putString("os_key", value.trim()) }
 
+    /** TMDB v3 key for the merged BDFLIX catalog. Falls back to BuildConfig.TMDB_API_KEY (local.properties `tmdb.key`). */
+    var tmdbApiKey: String
+        get() = prefs.getString("tmdb_key", "") ?: ""
+        set(value) = prefs.edit { putString("tmdb_key", value.trim()) }
+
     /** Overrides the built-in OpenRouter key used for AI suggestions. */
     var openRouterApiKey: String
         get() = prefs.getString("openrouter_key", "") ?: ""
@@ -83,8 +88,9 @@ class Store(context: Context) {
     /** Adds or removes [title]; returns true when it is now in the list. */
     fun toggleMyList(title: TitleSummary): Boolean {
         val list = myList()
-        val present = list.any { it.id == title.id }
-        val updated = if (present) list.filterNot { it.id == title.id } else listOf(title) + list
+        // BDFLIX titles carry TMDB ids, which can numerically collide with dflix ids.
+        val present = list.any { it.id == title.id && it.source == title.source }
+        val updated = if (present) list.filterNot { it.id == title.id && it.source == title.source } else listOf(title) + list
         val now = System.currentTimeMillis()
         prefs.edit {
             putString("my_list", json.encodeToString(updated))

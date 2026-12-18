@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.dflixtv.app.DflixApp
 import com.dflixtv.app.data.AiSuggest
+import com.dflixtv.app.data.BdflixApi
 import com.dflixtv.app.data.ContinueEntry
 import com.dflixtv.app.data.DflixApi
 import com.dflixtv.app.data.HomeRow
@@ -85,12 +86,20 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             // Last session's rows show instantly; fresh ones replace them when they arrive.
             if (rows.isEmpty()) readCache()?.let(::show)
-            runCatching { DflixApi.homeRows() }
-                .onSuccess { result ->
-                    show(result)
-                    writeCache(result)
+            val dflix = runCatching { DflixApi.homeRows() }
+            dflix.onSuccess { result ->
+                show(result)
+                writeCache(result)
+            }
+            // Merged BDFLIX/TMDB catalog appended after the dflix.live rows.
+            val bdflix = runCatching { BdflixApi.homeRows() }.getOrDefault(emptyList())
+            if (bdflix.isNotEmpty()) {
+                rows = dflix.getOrNull().orEmpty() + bdflix
+                if (featured == null) {
+                    featured = rows.firstNotNullOfOrNull { row -> row.titles.firstOrNull { it.backdropPath != null } }
                 }
-                .onFailure { error = it.message ?: "Could not load" }
+            }
+            dflix.onFailure { if (bdflix.isEmpty()) error = it.message ?: "Could not load" }
         }
     }
 
@@ -126,7 +135,7 @@ class HomeViewModel : ViewModel() {
 }
 
 @Composable
-fun HomeScreen(open: (Long) -> Unit, topInset: Dp, listState: LazyListState) {
+fun HomeScreen(open: (TitleSummary) -> Unit, topInset: Dp, listState: LazyListState) {
     val vm: HomeViewModel = viewModel()
     val context = LocalContext.current
     val isTv = LocalIsTv.current
@@ -147,8 +156,8 @@ fun HomeScreen(open: (Long) -> Unit, topInset: Dp, listState: LazyListState) {
     LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 48.dp)) {
         vm.featured?.let { featured ->
             item(key = "hero") {
-                if (isTv) TvBillboard(featured, topInset, onInfo = { open(featured.id) }, onListChanged = vm::refreshLocal)
-                else PhoneBillboard(featured, topInset, onInfo = { open(featured.id) }, onListChanged = vm::refreshLocal)
+                if (isTv) TvBillboard(featured, topInset, onInfo = { open(featured) }, onListChanged = vm::refreshLocal)
+                else PhoneBillboard(featured, topInset, onInfo = { open(featured) }, onListChanged = vm::refreshLocal)
             }
         }
         if (vm.continueWatching.isNotEmpty()) {
@@ -157,16 +166,16 @@ fun HomeScreen(open: (Long) -> Unit, topInset: Dp, listState: LazyListState) {
             }
         }
         if (vm.myList.isNotEmpty()) {
-            item(key = "mylist") { TitleRow("My List", vm.myList, onClick = { open(it.id) }) }
+            item(key = "mylist") { TitleRow("My List", vm.myList, onClick = { open(it) }) }
         }
         if (vm.topPicks.isNotEmpty()) {
             item(key = "picks") {
-                TitleRow("Top Picks for You", vm.topPicks, onClick = { open(it.id) }, onFocused = { if (isTv) vm.featured = it })
+                TitleRow("Top Picks for You", vm.topPicks, onClick = { open(it) }, onFocused = { if (isTv) vm.featured = it })
             }
         }
         trending?.let { row ->
             item(key = "top10") {
-                Top10Row("Top 10 Today", row.titles, onClick = { open(it.id) }, onFocused = { if (isTv) vm.featured = it })
+                Top10Row("Top 10 Today", row.titles, onClick = { open(it) }, onFocused = { if (isTv) vm.featured = it })
             }
         }
         items(others, key = { it.label }) { row ->
@@ -174,7 +183,7 @@ fun HomeScreen(open: (Long) -> Unit, topInset: Dp, listState: LazyListState) {
             TitleRow(
                 row.label,
                 row.titles,
-                onClick = { open(it.id) },
+                onClick = { open(it) },
                 onFocused = { if (isTv) vm.featured = it },
                 landscape = isTv && row.label.startsWith("Recently"),
             )

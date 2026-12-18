@@ -58,6 +58,7 @@ import com.dflixtv.app.data.HomeRow
 import com.dflixtv.app.data.NewEpisodes
 import com.dflixtv.app.data.MediaFile
 import com.dflixtv.app.data.TitleDetails
+import com.dflixtv.app.data.TitleSummary
 import com.dflixtv.app.player.PlayerActivity
 import com.dflixtv.app.cast.CastClient
 import kotlinx.coroutines.delay
@@ -86,7 +87,7 @@ class DetailsViewModel(private val titleId: Long) : ViewModel() {
 }
 
 @Composable
-fun DetailsScreen(titleId: Long, open: (Long) -> Unit) {
+fun DetailsScreen(titleId: Long, open: (TitleSummary) -> Unit) {
     val vm: DetailsViewModel = viewModel(key = "details-$titleId") { DetailsViewModel(titleId) }
     val details = vm.details
     if (details == null) {
@@ -249,7 +250,7 @@ fun DetailsScreen(titleId: Long, open: (Long) -> Unit) {
         // Horizontal rows on phone and TV alike, like Netflix.
         vm.related.forEach { row ->
             item(key = "related-${row.label}") {
-                TitleRow(row.label, row.titles, onClick = { open(it.id) })
+                TitleRow(row.label, row.titles, onClick = { open(it) })
             }
         }
     }

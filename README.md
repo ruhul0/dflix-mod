@@ -8,6 +8,7 @@ A Netflix-style Android TV and phone client for [dflix.live](https://dflix.live)
 - Netflix-style home: billboard, Continue Watching, My List, Top 10, Top Picks for You and dflix's own rows. The last home screen shows instantly from cache while fresh rows load.
 - TV Shows / Movies / Anime grids with sort and language filters; search with recent searches, voice search (🎤 or the remote's Search key) and **✨ Ask AI** ("space movies like Interstellar").
 - Title pages with seasons and episodes, resume, trailers (YouTube), and a "More like this" carousel.
+- **BDFLIX (TMDB) catalog, merged in:** extra movies & series from TMDB appear as `BDFLIX · …` rows on Home and in Search results. Their title pages show seasons/episodes and play through embed servers (Server 1–4 picker) in a built-in WebView player. Needs a free TMDB v3 key — paste it in Settings (or `tmdb.key` in `local.properties` / `$TMDB_API_KEY` at build time). Without a key, only the dflix.live library shows.
 - A red **NEW EPISODES** tag on followed shows that gained episodes (checked daily).
 - Remote, arrow keys and keyboard throughout; Back returns focus to the card you came from.
 
@@ -70,6 +71,8 @@ adb install -r app/build/outputs/apk/sideload/release/app-sideload-release.apk
 
 Optional: `openrouter.key=…` in `local.properties` (git-ignored) builds in an OpenRouter key for AI suggestions. Without it, each viewer adds their own in Settings. The released APK is public, so a built-in key can be extracted by anyone.
 
+Same for `tmdb.key=…` in `local.properties` (or the `$TMDB_API_KEY` env var): builds in a TMDB key for the BDFLIX catalog. Viewers can override it in Settings → TMDB API key.
+
 ## Phone ↔ TV on the local network
 
 The TV app advertises `_dflixtv._tcp` over mDNS (port 8611, or any free port) and serves plain HTTP on the LAN:
@@ -93,3 +96,13 @@ The TV app advertises `_dflixtv._tcp` over mDNS (port 8611, or any free port) an
 | Images | `/api/image/{poster|backdrop|still}/{path}` |
 
 These endpoints are undocumented. If dflix changes its site, parsing in `DflixApi.kt` may need updating.
+
+## How it talks to TMDB (BDFLIX merge)
+
+| Data | Source |
+|---|---|
+| Home rows, search | `GET https://api.themoviedb.org/3/trending/*`, `/discover/*`, `/search/multi` (`data/BdflixApi.kt`) |
+| Title details, trailer, recommendations, episodes | `/movie/{id}`, `/tv/{id}`, `/videos`, `/recommendations`, `/tv/{id}/season/{n}` |
+| Video | Embed pages in a WebView (`player/EmbedPlayerActivity.kt`): vidsrc.me/vidsrc.to/2embed.cc/vidlink.pro templates in `EmbedProviders` |
+
+TMDB results are tagged `source = "bdflix"` on the shared `TitleSummary`/`TitleDetails` models and routed to `ui/BdflixDetailsScreen.kt`; dflix.live titles keep the existing file player. Embed playback has no resume/subtitle sync — those stay dflix.live-file features.

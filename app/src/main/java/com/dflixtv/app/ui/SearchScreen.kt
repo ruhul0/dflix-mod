@@ -47,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.dflixtv.app.DflixApp
 import com.dflixtv.app.data.AiSuggest
+import com.dflixtv.app.data.BdflixApi
 import com.dflixtv.app.data.DflixApi
 import com.dflixtv.app.data.TitleSummary
 import kotlinx.coroutines.Job
@@ -109,7 +110,10 @@ class SearchViewModel : ViewModel() {
         job = viewModelScope.launch {
             delay(350)
             searching = true
-            results = runCatching { DflixApi.search(text.trim()) }.getOrDefault(emptyList())
+            // dflix.live library first, then merged TMDB (BDFLIX) matches.
+            val dflix = runCatching { DflixApi.search(text.trim()) }.getOrDefault(emptyList())
+            val bdflix = runCatching { BdflixApi.search(text.trim()) }.getOrDefault(emptyList())
+            results = dflix + bdflix
             searching = false
         }
     }
@@ -157,7 +161,7 @@ private val speechIntent: Intent
         .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a title, or what you feel like watching")
 
 @Composable
-fun SearchScreen(open: (Long) -> Unit) {
+fun SearchScreen(open: (TitleSummary) -> Unit) {
     val vm: SearchViewModel = viewModel()
     val focusManager = LocalFocusManager.current
     val isTv = LocalIsTv.current
@@ -205,8 +209,8 @@ fun SearchScreen(open: (Long) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                items(vm.results, key = { it.id }) { t ->
-                    PosterCard(t, onClick = { vm.rememberQuery(); open(t.id) }, width = if (LocalIsTv.current) 150.dp else 105.dp)
+                items(vm.results, key = { "${it.source}/${it.id}" }) { t ->
+                    PosterCard(t, onClick = { vm.rememberQuery(); open(t) }, width = if (LocalIsTv.current) 150.dp else 105.dp)
                 }
             }
             vm.searching -> CenterMessage(if (vm.aiMode) "Asking AI… this can take up to a minute" else "Searching…")

@@ -18,10 +18,14 @@ data class TitleSummary(
     val overview: String? = null,
     val quality: String? = null,
     val trailerKey: String? = null,
+    /** "dflix" = dflix.live file library, "bdflix" = TMDB catalog merged in (see BdflixApi). */
+    val source: String = "dflix",
+    /** TMDB id for "bdflix" titles (equals [id] there); dflix.live also knows some TMDB ids. */
+    val tmdbId: Long? = null,
 ) {
     val isShow: Boolean get() = kind == "tv"
-    val posterUrl: String? get() = DflixApi.imageUrl("poster", posterPath)
-    val backdropUrl: String? get() = DflixApi.imageUrl("backdrop", backdropPath)
+    val posterUrl: String? get() = posterPath?.let { if (it.startsWith("http")) it else DflixApi.imageUrl("poster", it) }
+    val backdropUrl: String? get() = backdropPath?.let { if (it.startsWith("http")) it else DflixApi.imageUrl("backdrop", it) }
     val genreList: List<String> get() = parseGenres(genres)
     val cleanOverview: String? get() = overview?.takeUnless { it.startsWith("$") }
 }
@@ -87,19 +91,24 @@ data class TitleDetails(
     val tagline: String? = null,
     val certification: String? = null,
     val originalLanguage: String? = null,
+    /** Seasons count for shows (TMDB-sourced titles; dflix.live derives it from files). */
+    val numberOfSeasons: Int? = null,
     /** YouTube video id of the trailer. */
     val trailerKey: String? = null,
     val files: List<MediaFile> = emptyList(),
+    /** "dflix" (default) or "bdflix" (TMDB-sourced, played via embed servers). */
+    val source: String = "dflix",
 ) {
     val isShow: Boolean get() = kind == "tv"
-    val posterUrl: String? get() = DflixApi.imageUrl("poster", posterPath)
-    val backdropUrl: String? get() = DflixApi.imageUrl("backdrop", backdropPath)
+    val posterUrl: String? get() = posterPath?.let { if (it.startsWith("http")) it else DflixApi.imageUrl("poster", it) }
+    val backdropUrl: String? get() = backdropPath?.let { if (it.startsWith("http")) it else DflixApi.imageUrl("backdrop", it) }
     val genreList: List<String> get() = parseGenres(genres)
     val imdbId: String? get() = path?.let { Regex("""imdb-(tt\d+)""").find(it)?.groupValues?.get(1) }
 
     fun toSummary() = TitleSummary(
         id = id, kind = kind, title = title, year = year, posterPath = posterPath,
         backdropPath = backdropPath, rating = rating, genres = genres, runtime = runtime, overview = overview,
+        source = source, tmdbId = tmdbId,
     )
 
     /** Episodes grouped by season, in order. Movies end up under a single null key. */

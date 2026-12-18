@@ -80,7 +80,7 @@ private val LANGUAGES = listOf(null to "All languages", "en" to "English", "bn" 
     "ja" to "Japanese", "ta" to "Tamil", "te" to "Telugu", "ml" to "Malayalam", "zh" to "Chinese", "tr" to "Turkish", "es" to "Spanish")
 
 @Composable
-fun BrowseScreen(key: String, initial: BrowseFilter, open: (Long) -> Unit) {
+fun BrowseScreen(key: String, initial: BrowseFilter, open: (TitleSummary) -> Unit) {
     val vm: BrowseViewModel = viewModel(key = key) { BrowseViewModel(initial) }
     val isTv = LocalIsTv.current
     val cardWidth = if (isTv) 150.dp else 105.dp
@@ -128,7 +128,7 @@ fun BrowseScreen(key: String, initial: BrowseFilter, open: (Long) -> Unit) {
         }
         itemsIndexed(vm.items, key = { _, t -> t.id }) { index, title ->
             if (index >= vm.items.size - 12) LaunchedEffect(vm.items.size) { vm.loadMore() }
-            PosterCard(title, onClick = { open(title.id) }, width = cardWidth)
+            PosterCard(title, onClick = { open(title) }, width = cardWidth)
         }
     }
 }
