@@ -51,6 +51,20 @@ class BdflixParsingTest {
     }
 
     @Test
+    fun playableOnlyDropsObscureCatalogTitles() {
+        val json = """{"results":[
+          {"id":1,"title":"Obscure","vote_count":0,"popularity":0.5},
+          {"id":2,"title":"Popular Newinc","vote_count":3,"popularity":87.0},
+          {"id":3,"title":"Voted Classic","vote_count":500,"popularity":2.0},
+          {"id":4,"title":"Borderline","vote_count":9,"popularity":24.9}
+        ]}"""
+        val kept = BdflixApi.parseResults(json, "movie", playableOnly = true).map { it.id }
+        assertEquals(listOf(2L, 3L), kept)
+        // Default (search) keeps everything.
+        assertEquals(4, BdflixApi.parseResults(json, "movie").size)
+    }
+
+    @Test
     fun embedUrlsMatchBdflixTemplates() {
         assertEquals("https://vidsrc.me/embed/movie?tmdb=1003596", EmbedProviders.url(0, 1003596, "movie", 1, 1))
         assertEquals("https://vidsrc.to/embed/tv/1396/2/7", EmbedProviders.url(1, 1396, "tv", 2, 7))

@@ -157,6 +157,10 @@ const cache = new Map(); // "type:id" -> item
 const lsGet = (k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}};
 const lsSet = (k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const titleOf = i => i.title || i.name || "Untitled";
+/* Playable-only catalog filter: embed servers reliably carry mainstream titles.
+   Trending rows are exempt (current demand); discover/genre rows need real votes or popularity.
+   Explicit search results are NOT filtered (user asked for that title). */
+const playable = (x, path) => path.startsWith("/trending") || (x.vote_count||0) >= 10 || (x.popularity||0) >= 25;
 const typeOf = i => i.media_type === "tv" || !i.title ? "tv" : "movie";
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -290,7 +294,7 @@ async function loadTab(t){
   }
   const data = await Promise.all(ROWS[t].map(async ([title,path,params])=>{
     const d = await tmdb(path, params);
-    return {title, items:(d?.results||[]).filter(x=>x.poster_path||x.backdrop_path)};
+    return {title, items:(d?.results||[]).filter(x=>(x.poster_path||x.backdrop_path)&&playable(x,path))};
   }));
   main.innerHTML = head + (rowsHTML(data) || `<p class="empty">Could not load titles. Check your connection and refresh.</p>`);
   // DFLIX rows load alongside (best-effort): prepended when reachable, hidden when not.
@@ -377,7 +381,7 @@ async function openDetail(item, type){
       <button class="btn btn-info" id="dt-list">${inList?"✓ In My List":"+ My List"}</button>
       ${trailer?`<iframe class="trailer" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen src="https://www.youtube-nocookie.com/embed/${trailer.key}?autoplay=1&mute=1&controls=1&rel=0"></iframe>`:""}
       ${cast?`<p class="cast">Cast: ${esc(cast)}</p>`:""}
-      ${(recs?.results||[]).length?`<h3 style="margin-bottom:10px">More Like This</h3><div class="row-scroll">${recs.results.slice(0,12).map(cardHTML).join("")}</div>`:""}
+      ${(recs?.results||[]).filter(x=>playable(x,"/discover")).length?`<h3 style="margin-bottom:10px">More Like This</h3><div class="row-scroll">${recs.results.filter(x=>playable(x,"/discover")).slice(0,12).map(cardHTML).join("")}</div>`:""}
     </div>`;
   modal.querySelector("#dt-play").onclick = ()=>{ closeDetail(); play(d, type); };
   modal.querySelector("#dt-list").onclick = (e)=>{
@@ -536,7 +540,7 @@ document.addEventListener("click", async e=>{
     const parts = genreBtn.dataset.genre.split(":");
     const gname = parts.slice(2).join(":");
     const d = await tmdb(`/discover/${parts[0]}`, {with_genres:parts[1], sort_by:"popularity.desc"});
-    showGrid(`${gname} ${parts[0]==="movie"?"Movies":"TV Shows"}`, d?.results||[]);
+    showGrid(`${gname} ${parts[0]==="movie"?"Movies":"TV Shows"}`, (d?.results||[]).filter(x=>playable(x,"/discover")));
     return;
   }
   const chBtn = e.target.closest("[data-channel]");

@@ -84,7 +84,8 @@ object BdflixApi {
 
     suspend fun search(query: String): List<TitleSummary> {
         if (!enabled) return emptyList()
-        return page("/search/multi", null, mapOf("query" to query))
+        // Explicit user search is not playable-filtered: they asked for that exact title.
+        return page("/search/multi", null, mapOf("query" to query), playableOnly = false)
     }
 
     /** Details (with trailer key) plus same-type recommendations. */
@@ -129,14 +130,21 @@ object BdflixApi {
         }.sortedBy { it.number }
     }
 
-    private suspend fun page(path: String, fallbackKind: String?, params: Map<String, String> = emptyMap()): List<TitleSummary> {
+    private suspend fun page(
+        path: String,
+        fallbackKind: String?,
+        params: Map<String, String> = emptyMap(),
+        // Catalog rows show only playable-likely titles; trending is exempt (current demand).
+        playableOnly: Boolean = !path.startsWith("/trending"),
+    ): List<TitleSummary> {
         if (!enabled) return emptyList()
-        return parseResults(get(path, params), fallbackKind)
+        return parseResults(get(path, params), fallbackKind, playableOnly)
     }
 
-    internal fun parseResults(text: String, fallbackKind: String?): List<TitleSummary> {
+    internal fun parseResults(text: String, fallbackKind: String?, playableOnly: Boolean = false): List<TitleSummary> {
         val page = DflixApi.json.decodeFromString<TmdbPage>(text)
         return page.results.mapNotNull { item ->
+            if (playableOnly && item.voteCount < 10 && item.popularity < 25.0) return@mapNotNull null
             val kind = item.mediaType ?: fallbackKind ?: return@mapNotNull null
             if (kind != "movie" && kind != "tv") return@mapNotNull null
             val title = item.title ?: item.name ?: return@mapNotNull null
@@ -179,6 +187,8 @@ object BdflixApi {
         @kotlinx.serialization.SerialName("release_date") val releaseDate: String? = null,
         @kotlinx.serialization.SerialName("first_air_date") val firstAirDate: String? = null,
         @kotlinx.serialization.SerialName("vote_average") val voteAverage: Double? = null,
+        val popularity: Double = 0.0,
+        @kotlinx.serialization.SerialName("vote_count") val voteCount: Int = 0,
         val overview: String? = null,
         @kotlinx.serialization.SerialName("genre_ids") val genreIds: List<Int> = emptyList(),
     )
