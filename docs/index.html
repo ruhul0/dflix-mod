@@ -92,7 +92,7 @@
   <a class="dl" href="https://github.com/ruhul0/dflix-mod/releases/latest/download/dflix-tv.apk">⬇ Get the App</a>
 </header>
 
-<div id="dflix-note" class="dflix-note" hidden>⚠️ DFLIX library unreachable on this connection (home Wi-Fi only) — showing BDFLIX titles only.</div>
+<div id="dflix-note" class="dflix-note" hidden>⚠️ DFLIX library can't be loaded by websites (ISP server blocks cross-origin browser access) — showing BDFLIX titles only. Open the Android app on this network for DFLIX titles.</div>
 
 <section class="hero" id="hero" hidden>
   <div class="hero-body">
@@ -399,7 +399,7 @@ async function openDflixDetail(item){
   let text;
   try{ text = await dflixFetch(`/title/${item.id}`, true); }
   catch(e){
-    modal.innerHTML = `<button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button><div class="modal-body"><p class="empty">DFLIX is unreachable on this connection.<br>DFLIX titles only play on your home Wi-Fi — BDFLIX titles work anywhere.</p></div>`;
+    modal.innerHTML = `<button class="close-x" onclick="document.getElementById('detail-overlay').hidden=true">✕</button><div class="modal-body"><p class="empty">DFLIX can't be loaded by this website (ISP server blocks cross-origin browser access).<br>Use the Android app on this network for DFLIX titles — BDFLIX titles work anywhere.</p></div>`;
     return;
   }
   const d = parseDflixDetails(text, item.id);
